@@ -3,25 +3,27 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>캐치스케치 (Catch Sketch) - 우리 가족 그림 퀴즈</title>
+  <title>캐치스케치 (Catch Sketch) - 우리 가족 실시간 그림 퀴즈</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Jua (귀엽고 둥근 한글 폰트) & Noto Sans KR -->
+  <!-- PeerJS (두 태블릿 간 서버 DB 없는 직접 실시간 연결) -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <!-- Tone.js (효과음) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <!-- Canvas Confetti (정답 폭죽 효과) -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <!-- Google Fonts: Jua & Noto Sans KR -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
-  <!-- Tone.js for cheerful sound effects -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
-  <!-- Canvas Confetti for celebration -->
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 
   <style>
     body {
       font-family: 'Noto Sans KR', sans-serif;
-      background-color: #FDF8EE;
-      background-image: radial-gradient(#E8DEC8 1.2px, transparent 1.2px);
+      background-color: #FFFDF7;
+      background-image: radial-gradient(#EADBC8 1.3px, transparent 1.3px);
       background-size: 24px 24px;
-      color: #3D352E;
+      color: #3E352F;
       overscroll-behavior: none;
       user-select: none;
       -webkit-user-select: none;
@@ -31,9 +33,9 @@
     }
     .sketch-card {
       background: #FFFFFF;
-      border: 3px solid #E6D8C3;
+      border: 3px solid #E6D7C3;
       border-radius: 28px;
-      box-shadow: 0 8px 0 #E6D8C3, 0 14px 24px rgba(61, 53, 46, 0.08);
+      box-shadow: 0 7px 0 #E6D7C3, 0 14px 24px rgba(62, 53, 47, 0.07);
     }
     .btn-bouncy {
       transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
@@ -41,72 +43,57 @@
     .btn-bouncy:active {
       transform: translateY(4px);
     }
-    .btn-primary {
-      background-color: #FF8A65;
-      color: white;
-      border: 3px solid #E56B45;
-      box-shadow: 0 5px 0 #E56B45;
+    .btn-coral {
+      background-color: #FF7043;
+      color: #FFFFFF;
+      border: 3px solid #D84315;
+      box-shadow: 0 5px 0 #D84315;
     }
-    .btn-primary:active {
-      box-shadow: 0 1px 0 #E56B45;
+    .btn-coral:active { box-shadow: 0 1px 0 #D84315; }
+
+    .btn-sky {
+      background-color: #42A5F5;
+      color: #FFFFFF;
+      border: 3px solid #1E88E5;
+      box-shadow: 0 5px 0 #1E88E5;
     }
-    .btn-secondary {
-      background-color: #64B5F6;
-      color: white;
-      border: 3px solid #3B8ED1;
-      box-shadow: 0 5px 0 #3B8ED1;
-    }
-    .btn-secondary:active {
-      box-shadow: 0 1px 0 #3B8ED1;
-    }
+    .btn-sky:active { box-shadow: 0 1px 0 #1E88E5; }
+
     .btn-mint {
       background-color: #4DB6AC;
-      color: white;
-      border: 3px solid #2E8B82;
-      box-shadow: 0 5px 0 #2E8B82;
+      color: #FFFFFF;
+      border: 3px solid #00897B;
+      box-shadow: 0 5px 0 #00897B;
     }
-    .btn-mint:active {
-      box-shadow: 0 1px 0 #2E8B82;
-    }
+    .btn-mint:active { box-shadow: 0 1px 0 #00897B; }
+
     .btn-yellow {
       background-color: #FFD54F;
-      color: #4A3B12;
-      border: 3px solid #E0B025;
-      box-shadow: 0 5px 0 #E0B025;
+      color: #4E342E;
+      border: 3px solid #FBC02D;
+      box-shadow: 0 5px 0 #FBC02D;
     }
-    .btn-yellow:active {
-      box-shadow: 0 1px 0 #E0B025;
-    }
+    .btn-yellow:active { box-shadow: 0 1px 0 #FBC02D; }
+
     canvas {
       touch-action: none;
       cursor: crosshair;
     }
-    /* Custom scrollbar for chat */
-    ::-webkit-scrollbar {
-      width: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #FDF8EE;
-      border-radius: 10px;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #D7C7B2;
-      border-radius: 10px;
-    }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #FFFDF7; border-radius: 10px; }
+    ::-webkit-scrollbar-thumb { background: #D7C7B2; border-radius: 10px; }
+
     @keyframes float {
       0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-6px); }
+      50% { transform: translateY(-5px); }
     }
-    .animate-float {
-      animation: float 3s ease-in-out infinite;
-    }
+    .animate-float { animation: float 3s ease-in-out infinite; }
+
     @keyframes popIn {
-      0% { transform: scale(0.8); opacity: 0; }
+      0% { transform: scale(0.88); opacity: 0; }
       100% { transform: scale(1); opacity: 1; }
     }
-    .animate-pop {
-      animation: popIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-    }
+    .animate-pop { animation: popIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between">
@@ -118,19 +105,26 @@
         🎨
       </div>
       <div>
-        <h1 class="font-jua text-2xl sm:text-3xl text-amber-900 tracking-wide leading-none">캐치스케치</h1>
-        <p class="text-xs text-amber-700 font-medium">우리 가족 실시간 그림 퀴즈 보드게임</p>
+        <h1 class="font-jua text-2xl sm:text-3xl text-amber-950 tracking-wide leading-none">캐치스케치</h1>
+        <p class="text-xs text-amber-800 font-medium">우리 가족 실시간 그림 퀴즈 보드게임</p>
       </div>
     </div>
 
     <div class="flex items-center gap-2">
-      <!-- 사운드 토글 -->
-      <button id="btn-sound" onclick="toggleSound()" class="px-3 py-2 rounded-2xl bg-white border-2 border-amber-200 text-amber-800 font-bold text-sm shadow-sm hover:bg-amber-50 flex items-center gap-1" title="효과음 켜기/끄기">
+      <!-- 연결 상태 뱃지 -->
+      <div id="connection-badge" class="hidden px-3 py-1.5 rounded-2xl bg-emerald-100 border-2 border-emerald-300 text-emerald-800 font-bold text-xs sm:text-sm flex items-center gap-1.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span id="connection-badge-text">연결됨</span>
+      </div>
+
+      <!-- 소리 토글 -->
+      <button id="btn-sound" onclick="toggleSound()" class="px-3 py-2 rounded-2xl bg-white border-2 border-amber-200 text-amber-900 font-bold text-sm shadow-sm hover:bg-amber-50 flex items-center gap-1">
         <span id="sound-icon">🔊</span>
         <span class="hidden sm:inline">소리 켜짐</span>
       </button>
-      <!-- 방 나가기 버튼 (로비 외 화면에서만 표시) -->
-      <button id="btn-leave-room" onclick="confirmLeaveRoom()" class="hidden px-3 py-2 rounded-2xl bg-rose-100 border-2 border-rose-300 text-rose-700 font-bold text-sm shadow-sm hover:bg-rose-200">
+
+      <!-- 나가기 버튼 -->
+      <button id="btn-leave" onclick="confirmLeave()" class="hidden px-3 py-2 rounded-2xl bg-rose-100 border-2 border-rose-300 text-rose-700 font-bold text-sm shadow-sm hover:bg-rose-200">
         🚪 나가기
       </button>
     </div>
@@ -139,98 +133,109 @@
   <!-- 메인 컨테이너 -->
   <main class="flex-1 w-full max-w-5xl mx-auto px-4 py-3 flex flex-col justify-center">
 
-    <!-- 로딩/연결 상태 배너 -->
-    <div id="auth-status" class="text-center py-8">
-      <div class="inline-block px-6 py-4 sketch-card">
-        <div class="text-4xl mb-2 animate-bounce">🖍️</div>
-        <p class="font-jua text-xl text-amber-900">스케치북을 펼치는 중이에요...</p>
-        <p class="text-xs text-stone-500 mt-1">잠시만 기다려 주세요</p>
-      </div>
-    </div>
-
-    <!-- [화면 1] 로비 화면 (아바타 선택, 방 만들기, 방 참여하기) -->
-    <section id="view-lobby" class="hidden animate-pop">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- ==========================================
+         [화면 1] 로비 (아바타 선택, 2태블릿 방 만들기/입장, 한 기기 모드)
+    =========================================== -->
+    <section id="view-lobby" class="animate-pop">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         
-        <!-- 왼쪽: 내 프로필 & 아바타 선택 카드 -->
+        <!-- 왼쪽: 내 캐릭터 & 이름 설정 -->
         <div class="lg:col-span-5 sketch-card p-6">
           <div class="flex items-center gap-2 mb-4">
             <span class="text-2xl">🧸</span>
-            <h2 class="font-jua text-2xl text-amber-900">1. 내 캐릭터 고르기</h2>
+            <h2 class="font-jua text-2xl text-amber-950">1. 내 캐릭터 고르기</h2>
           </div>
 
-          <div class="mb-5">
-            <label class="block text-sm font-bold text-stone-600 mb-2">내 이름 (별명)</label>
-            <input id="input-player-name" type="text" maxlength="10" placeholder="예: 지우, 엄마, 아빠" 
-              class="w-full px-4 py-3.5 rounded-2xl bg-amber-50/70 border-2 border-amber-200 focus:border-amber-400 focus:outline-none font-jua text-xl text-amber-950 placeholder:text-stone-400" />
+          <div class="mb-4">
+            <label class="block text-sm font-bold text-stone-600 mb-1.5">내 이름 (별명)</label>
+            <input id="input-nickname" type="text" maxlength="10" placeholder="예: 지우, 엄마, 아빠"
+              class="w-full px-4 py-3 rounded-2xl bg-amber-50/70 border-2 border-amber-200 focus:border-amber-400 focus:outline-none font-jua text-xl text-amber-950 placeholder:text-stone-400" />
           </div>
 
           <div>
-            <label class="block text-sm font-bold text-stone-600 mb-2">귀여운 동물 친구 선택</label>
-            <div id="avatar-grid" class="grid grid-cols-4 gap-2.5">
-              <!-- JS로 아바타 버튼 렌더링 -->
-            </div>
+            <label class="block text-sm font-bold text-stone-600 mb-2">동물 친구 선택</label>
+            <div id="avatar-grid" class="grid grid-cols-4 gap-2"></div>
           </div>
         </div>
 
-        <!-- 오른쪽: 방 만들기 & 방 코드 입력 -->
-        <div class="lg:col-span-7 flex flex-col gap-5">
-          <!-- 새 방 만들기 -->
-          <div class="sketch-card p-6 bg-gradient-to-br from-white to-orange-50/60">
-            <div class="flex items-center justify-between mb-3">
+        <!-- 오른쪽: 두 태블릿 연결 (방 만들기 / 입장하기) & 한 기기 모드 -->
+        <div class="lg:col-span-7 flex flex-col gap-4">
+          
+          <!-- 2태블릿 방 만들기 -->
+          <div class="sketch-card p-5 sm:p-6 bg-gradient-to-br from-white to-orange-50/70">
+            <div class="flex items-center justify-between mb-2">
               <div class="flex items-center gap-2">
-                <span class="text-2xl">🏠</span>
-                <h2 class="font-jua text-2xl text-orange-900">2. 새로운 게임 방 만들기</h2>
+                <span class="text-2xl">📱</span>
+                <h2 class="font-jua text-2xl text-orange-950">2. 두 태블릿 연결 — 방 만들기</h2>
               </div>
-              <span class="px-2.5 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-bold">부모님 추천</span>
+              <span class="px-2.5 py-1 rounded-full bg-orange-100 text-orange-800 text-xs font-bold">태블릿 1번</span>
             </div>
             <p class="text-sm text-stone-600 mb-4 leading-relaxed">
-              방을 만들면 <strong>4자리 비밀 번호</strong>가 생겨요! 가족에게 번호를 알려주고 함께 그림 퀴즈를 시작해 보세요.
+              먼저 한 태블릿에서 <strong>방 만들기</strong>를 누르면 <strong>4자리 방 번호</strong>가 나타납니다.
             </p>
-            <button onclick="createRoom()" class="w-full py-4 rounded-2xl btn-bouncy btn-primary font-jua text-2xl tracking-wide flex items-center justify-center gap-2">
-              <span>✨ 방 만들기</span>
+            <button id="btn-create-room" onclick="createHostRoom()" class="w-full py-4 rounded-2xl btn-bouncy btn-coral font-jua text-2xl tracking-wide flex items-center justify-center gap-2">
+              <span>✨ 방 만들기 (4자리 번호 생성)</span>
             </button>
           </div>
 
-          <!-- 방 코드로 들어가기 -->
-          <div class="sketch-card p-6 bg-gradient-to-br from-white to-sky-50/60">
-            <div class="flex items-center gap-2 mb-3">
-              <span class="text-2xl">🔑</span>
-              <h2 class="font-jua text-2xl text-sky-900">3. 방 번호로 들어가기</h2>
+          <!-- 2태블릿 방 입장하기 -->
+          <div class="sketch-card p-5 sm:p-6 bg-gradient-to-br from-white to-sky-50/70">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2">
+                <span class="text-2xl">🔑</span>
+                <h2 class="font-jua text-2xl text-sky-950">3. 두 태블릿 연결 — 방 입장하기</h2>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-bold">태블릿 2번</span>
             </div>
-            <p class="text-sm text-stone-600 mb-4">
-              가족이 만든 <strong>4자리 방 번호</strong>를 입력하면 바로 만날 수 있어요!
+            <p class="text-sm text-stone-600 mb-3">
+              다른 태블릿 화면에 뜬 <strong>4자리 방 번호</strong>를 입력하고 입장하세요!
             </p>
             <div class="flex flex-col sm:flex-row gap-3">
-              <input id="input-room-code" type="text" inputmode="numeric" maxlength="4" placeholder="숫자 4자리 (예: 1234)" 
+              <input id="input-room-code" type="text" inputmode="numeric" maxlength="4" placeholder="방 번호 4자리 (예: 4829)"
                 class="flex-1 px-4 py-3.5 rounded-2xl bg-sky-50/70 border-2 border-sky-200 focus:border-sky-400 focus:outline-none font-jua text-2xl text-center tracking-widest text-sky-950 placeholder:text-base placeholder:tracking-normal placeholder:text-stone-400" />
-              <button onclick="joinRoom()" class="sm:w-44 py-4 rounded-2xl btn-bouncy btn-secondary font-jua text-2xl flex items-center justify-center gap-2">
+              <button id="btn-join-room" onclick="joinHostRoom()" class="sm:w-44 py-4 rounded-2xl btn-bouncy btn-sky font-jua text-2xl flex items-center justify-center gap-2">
                 <span>🚀 입장하기</span>
               </button>
             </div>
           </div>
-        </div>
 
+          <!-- 한 기기(로컬 2인용) 보조 옵션 -->
+          <div class="sketch-card p-4 bg-amber-50/80 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <span class="text-2xl">👨‍👧</span>
+              <div>
+                <div class="font-jua text-base text-amber-950">태블릿 하나로 번갈아 그릴래요!</div>
+                <div class="text-xs text-stone-600">기기 1대를 주고받으며 플레이하는 로컬 2인용 모드</div>
+              </div>
+            </div>
+            <button onclick="startLocalSingleDeviceMode()" class="w-full sm:w-auto px-4 py-2.5 rounded-2xl btn-bouncy btn-yellow font-jua text-base whitespace-nowrap">
+              🎨 한 기기로 둘이서
+            </button>
+          </div>
+
+        </div>
       </div>
     </section>
 
-    <!-- [화면 2] 대기실 (방 설정 및 플레이어 목록) -->
+    <!-- ==========================================
+         [화면 2] 대기실 (4자리 방 코드 공유 & 규칙 설정)
+    =========================================== -->
     <section id="view-waiting" class="hidden animate-pop">
       <div class="sketch-card p-5 sm:p-7">
-        <!-- 방 번호 안내 배너 -->
-        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pb-5 mb-6 border-b-2 border-dashed border-amber-200">
+        <!-- 방 번호 및 연결 상태 안내 -->
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pb-5 mb-5 border-b-2 border-dashed border-amber-200">
           <div class="flex items-center gap-3">
-            <div class="px-4 py-2 rounded-2xl bg-amber-100 border-2 border-amber-300 text-center">
-              <span class="block text-xs font-bold text-amber-700">우리 가족 방 번호</span>
-              <span id="display-room-code" class="font-jua text-3xl sm:text-4xl text-amber-950 tracking-widest">0000</span>
+            <div class="px-5 py-2.5 rounded-2xl bg-amber-100 border-2 border-amber-400 text-center">
+              <span class="block text-xs font-bold text-amber-800">우리 가족 4자리 방 번호</span>
+              <span id="display-room-code" class="font-jua text-4xl text-amber-950 tracking-widest">0000</span>
             </div>
             <button onclick="copyRoomCode()" class="px-3.5 py-2.5 rounded-2xl bg-stone-100 hover:bg-stone-200 border-2 border-stone-300 text-stone-700 font-bold text-sm flex items-center gap-1.5">
               <span>📋</span>
               <span>번호 복사</span>
             </button>
           </div>
-          <div id="waiting-host-badge" class="px-4 py-2 rounded-2xl bg-orange-100 text-orange-800 font-bold text-sm">
-            👑 내가 방장이에요! 규칙을 정하고 시작해 주세요.
+          <div id="waiting-status-banner" class="px-4 py-2.5 rounded-2xl bg-orange-100 text-orange-900 font-bold text-sm text-center">
+            📡 다른 태블릿에서 방 번호를 입력하길 기다리고 있어요...
           </div>
         </div>
 
@@ -238,115 +243,90 @@
           <!-- 참여자 목록 -->
           <div class="lg:col-span-5">
             <h3 class="font-jua text-xl text-stone-800 mb-3 flex items-center gap-2">
-              <span>👨‍👩‍👧 함께하는 가족</span>
+              <span>👨‍👩‍👧 함께하는 플레이어</span>
               <span id="player-count-badge" class="px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-900 text-sm">1명</span>
             </h3>
-            <div id="waiting-players-list" class="space-y-2.5">
-              <!-- JS로 플레이어 카드 렌더링 -->
+            <div id="waiting-players-list" class="space-y-2.5"></div>
+            <div class="mt-4 p-3.5 rounded-2xl bg-sky-50 border border-sky-200 text-xs text-sky-900 leading-relaxed">
+              💡 <strong>연결 안내:</strong> 두 태블릿 모두 Wi-Fi나 핫스팟에 연결되어 있으면 바로 연결됩니다. 상대방이 들어오면 아래 목록에 자동으로 나타나요!
             </div>
-            <p class="text-xs text-stone-500 mt-3 bg-stone-50 p-3 rounded-xl border border-stone-200">
-              💡 <strong>혼자서도 연습 가능!</strong> 다른 가족이 들어오기 전에도 '게임 시작하기'를 누르면 그림 연습을 바로 해볼 수 있어요.
-            </p>
           </div>
 
-          <!-- 게임 규칙 설정 (방장만 조작 가능, 게스트는 보기 전용) -->
-          <div class="lg:col-span-7 bg-amber-50/60 p-5 rounded-3xl border-2 border-amber-200">
+          <!-- 게임 규칙 설정 -->
+          <div class="lg:col-span-7 bg-amber-50/70 p-5 rounded-3xl border-2 border-amber-200">
             <h3 class="font-jua text-xl text-amber-950 mb-4 flex items-center gap-2">
               <span>⚙️ 게임 규칙 설정</span>
             </h3>
 
             <div class="space-y-4">
-              <!-- 1. 게임 모드 선택 -->
+              <!-- 놀이 방식 -->
               <div>
-                <label class="block text-sm font-bold text-stone-700 mb-1.5">1) 놀이 방식 선택</label>
+                <label class="block text-sm font-bold text-stone-700 mb-1.5">1) 놀이 방식</label>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <button type="button" data-setting="gameMode" data-value="relaxed" onclick="updateRoomSetting('gameMode', 'relaxed')"
-                    class="setting-btn p-3 rounded-2xl border-2 text-left transition-all bg-white border-amber-300">
-                    <div class="font-jua text-lg text-amber-900">🎨 여유 모드 (실시간)</div>
-                    <div class="text-xs text-stone-600 mt-0.5">그리는 과정을 실시간으로 보며 함께 맞혀요!</div>
+                  <button type="button" data-setting="gameMode" data-value="relaxed" onclick="changeSetting('gameMode', 'relaxed')"
+                    class="setting-btn p-3 rounded-2xl border-2 text-left transition-all bg-white border-amber-400">
+                    <div class="font-jua text-lg text-amber-950">🎨 여유 모드 (실시간)</div>
+                    <div class="text-xs text-stone-600 mt-0.5">그리는 선이 실시간으로 보여 함께 맞혀요!</div>
                   </button>
-                  <button type="button" data-setting="gameMode" data-value="catch" onclick="updateRoomSetting('gameMode', 'catch')"
+                  <button type="button" data-setting="gameMode" data-value="catch" onclick="changeSetting('gameMode', 'catch')"
                     class="setting-btn p-3 rounded-2xl border-2 text-left transition-all bg-white border-stone-200">
                     <div class="font-jua text-lg text-teal-900">⚡ 캐치스케치 모드</div>
-                    <div class="text-xs text-stone-600 mt-0.5">적은 획수로 핵심만 그린 뒤 '완성!' 눌러 공개!</div>
+                    <div class="text-xs text-stone-600 mt-0.5">적은 획수로 그린 뒤 '완성!' 버튼을 눌러 공개!</div>
                   </button>
                 </div>
               </div>
 
-              <!-- 2. 제한 시간 선택 -->
+              <!-- 제시어 주제 (175개 단어) -->
               <div>
-                <label class="block text-sm font-bold text-stone-700 mb-1.5">2) 그리는 시간</label>
-                <div class="grid grid-cols-3 gap-2">
-                  <button type="button" data-setting="timeLimit" data-value="0" onclick="updateRoomSetting('timeLimit', 0)"
-                    class="setting-btn py-2.5 px-2 rounded-2xl border-2 font-jua text-base text-center bg-white border-amber-300">
-                    🐢 시간 제한 없음
+                <label class="block text-sm font-bold text-stone-700 mb-1.5">2) 제시어 주제 선택</label>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  <button type="button" data-setting="category" data-value="all" onclick="changeSetting('category', 'all')"
+                    class="setting-btn py-2.5 px-2 rounded-2xl border-2 font-jua text-sm text-center bg-white border-amber-400">
+                    🌈 전체 랜덤 (175개)
                   </button>
-                  <button type="button" data-setting="timeLimit" data-value="60" onclick="updateRoomSetting('timeLimit', 60)"
-                    class="setting-btn py-2.5 px-2 rounded-2xl border-2 font-jua text-base text-center bg-white border-stone-200">
-                    ⏱️ 60초
-                  </button>
-                  <button type="button" data-setting="timeLimit" data-value="90" onclick="updateRoomSetting('timeLimit', 90)"
-                    class="setting-btn py-2.5 px-2 rounded-2xl border-2 font-jua text-base text-center bg-white border-stone-200">
-                    ⏰ 90초
-                  </button>
-                </div>
-              </div>
-
-              <!-- 3. 제시어 난이도 선택 -->
-              <div>
-                <label class="block text-sm font-bold text-stone-700 mb-1.5">3) 제시어 주제</label>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  <button type="button" data-setting="difficulty" data-value="all" onclick="updateRoomSetting('difficulty', 'all')"
-                    class="setting-btn py-2 px-2.5 rounded-2xl border-2 font-jua text-sm text-center bg-white border-amber-300">
-                    🌈 전체 랜덤 (170+)
-                  </button>
-                  <button type="button" data-setting="difficulty" data-value="character" onclick="updateRoomSetting('difficulty', 'character')"
-                    class="setting-btn py-2 px-2.5 rounded-2xl border-2 font-jua text-sm text-center bg-white border-stone-200">
+                  <button type="button" data-setting="category" data-value="character" onclick="changeSetting('category', 'character')"
+                    class="setting-btn py-2.5 px-2 rounded-2xl border-2 font-jua text-sm text-center bg-white border-stone-200">
                     🌟 캐릭터·판타지
                   </button>
-                  <button type="button" data-setting="difficulty" data-value="animal" onclick="updateRoomSetting('difficulty', 'animal')"
-                    class="setting-btn py-2 px-2.5 rounded-2xl border-2 font-jua text-sm text-center bg-white border-stone-200">
+                  <button type="button" data-setting="category" data-value="animal" onclick="changeSetting('category', 'animal')"
+                    class="setting-btn py-2.5 px-2 rounded-2xl border-2 font-jua text-sm text-center bg-white border-stone-200">
                     🐶 귀여운 동물
                   </button>
-                  <button type="button" data-setting="difficulty" data-value="food" onclick="updateRoomSetting('difficulty', 'food')"
-                    class="setting-btn py-2 px-2.5 rounded-2xl border-2 font-jua text-sm text-center bg-white border-stone-200">
+                  <button type="button" data-setting="category" data-value="food" onclick="changeSetting('category', 'food')"
+                    class="setting-btn py-2.5 px-2 rounded-2xl border-2 font-jua text-sm text-center bg-white border-stone-200">
                     🍓 맛있는 음식
                   </button>
-                  <button type="button" data-setting="difficulty" data-value="life" onclick="updateRoomSetting('difficulty', 'life')"
-                    class="setting-btn py-2 px-2.5 rounded-2xl border-2 font-jua text-sm text-center bg-white border-stone-200">
+                  <button type="button" data-setting="category" data-value="life" onclick="changeSetting('category', 'life')"
+                    class="setting-btn py-2.5 px-2 rounded-2xl border-2 font-jua text-sm text-center bg-white border-stone-200">
                     🎒 생활·놀이
                   </button>
-                  <button type="button" data-setting="difficulty" data-value="vehicle" onclick="updateRoomSetting('difficulty', 'vehicle')"
-                    class="setting-btn py-2 px-2.5 rounded-2xl border-2 font-jua text-sm text-center bg-white border-stone-200">
+                  <button type="button" data-setting="category" data-value="vehicle" onclick="changeSetting('category', 'vehicle')"
+                    class="setting-btn py-2.5 px-2 rounded-2xl border-2 font-jua text-sm text-center bg-white border-stone-200">
                     🚗 탈것·자연
-                  </button>
-                  <button type="button" data-setting="difficulty" data-value="custom" onclick="updateRoomSetting('difficulty', 'custom')"
-                    class="setting-btn col-span-2 py-2 px-2.5 rounded-2xl border-2 font-jua text-sm text-center bg-white border-stone-200">
-                    ✍️ 직접 제시어 입력하기
                   </button>
                 </div>
               </div>
 
-              <!-- 4. 아이용 4지선다 보기 옵션 -->
+              <!-- 아이용 4지선다 보기 버튼 옵션 -->
               <div class="flex items-center justify-between bg-white p-3.5 rounded-2xl border-2 border-amber-200">
                 <div>
-                  <div class="font-jua text-base text-amber-950">🎯 아이용 4지선다 버튼 켜기</div>
-                  <div class="text-xs text-stone-500">타자 치기 어려운 7살 아이가 큰 그림·단어 버튼을 눌러 정답을 맞혀요!</div>
+                  <div class="font-jua text-base text-amber-950">🎯 아이용 4지선다 큰 버튼</div>
+                  <div class="text-xs text-stone-500">7살 아이가 타자 없이 그림·단어 버튼 4개 중 눌러서 맞혀요!</div>
                 </div>
-                <button type="button" id="toggle-choices-btn" onclick="toggleChoicesSetting()" 
+                <button type="button" id="btn-toggle-choices" onclick="toggleChoicesOption()"
                   class="px-4 py-2 rounded-xl font-jua text-base bg-emerald-500 text-white shadow-sm">
                   켜짐 ON
                 </button>
               </div>
             </div>
 
-            <!-- 게임 시작 버튼 (방장용) -->
+            <!-- 게임 시작 버튼 -->
             <div class="mt-6">
-              <button id="btn-start-game" onclick="startGame()" class="w-full py-4 rounded-2xl btn-bouncy btn-primary font-jua text-2xl tracking-wide">
+              <button id="btn-start-game" onclick="hostStartGame()" class="w-full py-4 rounded-2xl btn-bouncy btn-coral font-jua text-2xl tracking-wide">
                 🎉 게임 시작하기!
               </button>
-              <p id="guest-waiting-msg" class="hidden text-center font-jua text-lg text-amber-800 py-3 bg-amber-100 rounded-2xl">
-                방장이 게임 규칙을 고르고 있어요! 곧 시작합니다 🎨
+              <p id="guest-wait-label" class="hidden text-center font-jua text-lg text-amber-900 py-3 bg-amber-100 rounded-2xl">
+                방장이 게임 시작 버튼을 누르면 바로 시작돼요! 🎨
               </p>
             </div>
           </div>
@@ -354,162 +334,132 @@
       </div>
     </section>
 
-    <!-- [화면 3] 실제 게임 화면 -->
+    <!-- ==========================================
+         [화면 3] 실제 그림 퀴즈 게임 화면
+    =========================================== -->
     <section id="view-game" class="hidden animate-pop">
-      <!-- 상단 상태 바: 라운드, 점수판, 타이머, 획수 -->
-      <div class="sketch-card p-3 sm:p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
-        <!-- 플레이어별 점수 뱃지 -->
-        <div id="game-scoreboard" class="flex flex-wrap items-center gap-2">
-          <!-- JS 렌더링 -->
-        </div>
+      <!-- 상단 점수판 & 획수/방번호 바 -->
+      <div class="sketch-card p-3 sm:p-4 mb-4 flex flex-wrap items-center justify-between gap-2.5">
+        <div id="scoreboard-container" class="flex flex-wrap items-center gap-2"></div>
 
-        <!-- 중앙 상태 안내 (타이머 & 획수 카운터) -->
-        <div class="flex items-center gap-2.5 ml-auto">
-          <div class="px-3.5 py-1.5 rounded-2xl bg-sky-100 border-2 border-sky-300 flex items-center gap-1.5">
-            <span class="text-base">✏️</span>
-            <span class="font-jua text-base sm:text-lg text-sky-900">획수: <span id="stroke-count">0</span>획</span>
+        <div class="flex items-center gap-2 ml-auto">
+          <div class="px-3 py-1.5 rounded-2xl bg-sky-100 border-2 border-sky-300 flex items-center gap-1.5">
+            <span>✏️</span>
+            <span class="font-jua text-sm sm:text-base text-sky-950">획수: <span id="stroke-count-label">0</span>획</span>
           </div>
-          <div id="timer-badge" class="px-3.5 py-1.5 rounded-2xl bg-amber-100 border-2 border-amber-300 flex items-center gap-1.5">
-            <span class="text-base">⏳</span>
-            <span id="timer-display" class="font-jua text-base sm:text-lg text-amber-900">여유 모드</span>
+          <div id="room-pill" class="px-3 py-1.5 rounded-2xl bg-amber-100 border-2 border-amber-300 font-jua text-sm sm:text-base text-amber-950">
+            방 #0000
           </div>
         </div>
       </div>
 
-      <!-- 메인 게임 영역: 캔버스(좌) + 제시어/정답/채팅 패널(우) -->
+      <!-- 메인 2단 그리드: 왼쪽 캔버스 / 오른쪽 정답 & 채팅 -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         
         <!-- 왼쪽: 스케치북 캔버스 & 그리기 도구 (7컬럼) -->
         <div class="lg:col-span-7 sketch-card p-3 sm:p-4 flex flex-col">
-          <!-- 출제자용 제시어 상단 배너 / 맞히는 사람용 안내 배너 -->
-          <div id="prompt-banner" class="mb-3 p-3 rounded-2xl bg-amber-100 border-2 border-amber-300 flex items-center justify-between gap-2">
-            <!-- JS로 역할에 맞게 렌더링 -->
-          </div>
+          <!-- 상단 제시어 안내 배너 -->
+          <div id="prompt-banner" class="mb-3 p-3 rounded-2xl bg-amber-100 border-2 border-amber-300 flex items-center justify-between gap-2"></div>
 
-          <!-- 캔버스 컨테이너 -->
+          <!-- 캔버스 박스 -->
           <div id="canvas-wrapper" class="relative w-full aspect-[4/3] bg-white rounded-2xl border-2 border-stone-300 overflow-hidden shadow-inner">
-            <canvas id="drawing-canvas" class="w-full h-full block"></canvas>
-            
-            <!-- 캐치스케치 제한 모드일 때 맞히는 사람에게 보이는 가림막 -->
-            <div id="catch-blind-overlay" class="hidden absolute inset-0 bg-amber-50/95 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-10">
+            <canvas id="sketch-canvas" class="w-full h-full block"></canvas>
+
+            <!-- 캐치스케치 모드 가림막 (출제자가 공개하기 전) -->
+            <div id="catch-blind-cover" class="hidden absolute inset-0 bg-amber-50/95 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center z-10">
               <div class="text-5xl mb-3 animate-bounce">🙈</div>
-              <h3 class="font-jua text-2xl text-amber-950 mb-1">출제자가 비밀 그림을 그리고 있어요!</h3>
-              <p class="text-sm text-stone-600">출제자가 <strong>'완성!'</strong> 버튼을 누르면 그림이 짜잔~ 하고 공개됩니다.</p>
-              <div class="mt-4 px-4 py-2 rounded-full bg-amber-200/70 font-jua text-amber-900 text-sm">
-                현재 사용한 획수: <span id="blind-stroke-count">0</span>획
+              <h3 class="font-jua text-2xl text-amber-950 mb-1">비밀 그림을 그리는 중이에요!</h3>
+              <p class="text-sm text-stone-600">출제자가 <strong>'완성 그림 공개하기!'</strong>를 누르면 그림이 짜잔~ 나타납니다.</p>
+              <div class="mt-3 px-4 py-1.5 rounded-full bg-amber-200 font-jua text-amber-900 text-sm">
+                사용한 획수: <span id="blind-stroke-label">0</span>획
               </div>
             </div>
           </div>
 
-          <!-- 그리기 도구 모음 (출제자일 때만 활성화) -->
-          <div id="drawing-tools" class="mt-3 space-y-2.5">
-            <!-- 컬러 팔레트 (8색) + 지우개 -->
+          <!-- 출제자용 그리기 도구 팔레트 -->
+          <div id="drawer-tools" class="mt-3 space-y-2.5">
+            <!-- 8가지 색상 + 지우개 -->
             <div class="flex flex-wrap items-center justify-between gap-2 bg-stone-50 p-2.5 rounded-2xl border border-stone-200">
-              <div id="color-palette" class="flex items-center gap-1.5 sm:gap-2">
-                <!-- JS로 8색 버튼 렌더링 -->
-              </div>
-              <button id="btn-eraser" onclick="selectEraser()" class="px-3 py-1.5 rounded-xl bg-white border-2 border-stone-300 font-jua text-sm text-stone-700 flex items-center gap-1 hover:bg-stone-100">
+              <div id="palette-container" class="flex items-center gap-1.5 sm:gap-2"></div>
+              <button id="btn-eraser" onclick="activateEraser()" class="px-3 py-1.5 rounded-xl bg-white border-2 border-stone-300 font-jua text-sm text-stone-700 flex items-center gap-1 hover:bg-stone-100">
                 <span>🧽</span>
                 <span>지우개</span>
               </button>
             </div>
 
-            <!-- 굵기 조절 + 실행취소(Undo) + 전체지우기 + 저장 + (캐치모드 완성버튼) -->
+            <!-- 굵기 + 되돌리기 + 다 지우기 + 저장 -->
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <!-- 굵기 3단계 -->
               <div class="flex items-center gap-1.5 bg-stone-50 px-2.5 py-1.5 rounded-2xl border border-stone-200">
-                <button onclick="setBrushSize(4)" data-size="4" class="brush-size-btn w-8 h-8 rounded-xl flex items-center justify-center bg-amber-200 border border-amber-400" title="얇게">
+                <button onclick="changeBrushSize(4)" data-size="4" class="size-btn w-8 h-8 rounded-xl flex items-center justify-center bg-white border border-stone-200" title="얇게">
                   <span class="w-1.5 h-1.5 rounded-full bg-stone-800 block"></span>
                 </button>
-                <button onclick="setBrushSize(9)" data-size="9" class="brush-size-btn w-8 h-8 rounded-xl flex items-center justify-center bg-white border border-stone-200" title="보통">
+                <button onclick="changeBrushSize(9)" data-size="9" class="size-btn w-8 h-8 rounded-xl flex items-center justify-center bg-amber-200 border border-amber-400" title="보통">
                   <span class="w-3 h-3 rounded-full bg-stone-800 block"></span>
                 </button>
-                <button onclick="setBrushSize(16)" data-size="16" class="brush-size-btn w-8 h-8 rounded-xl flex items-center justify-center bg-white border border-stone-200" title="굵게">
-                  <span class="w-4.5 h-4.5 rounded-full bg-stone-800 block" style="width:18px;height:18px;"></span>
+                <button onclick="changeBrushSize(16)" data-size="16" class="size-btn w-8 h-8 rounded-xl flex items-center justify-center bg-white border border-stone-200" title="굵게">
+                  <span class="rounded-full bg-stone-800 block" style="width:18px;height:18px;"></span>
                 </button>
               </div>
 
-              <!-- Undo / Clear / Save -->
               <div class="flex items-center gap-1.5">
-                <button onclick="undoLastStroke()" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 font-jua text-sm text-amber-900">
+                <button onclick="undoStroke()" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 font-jua text-sm text-amber-950">
                   ↩️ 되돌리기
                 </button>
-                <button onclick="clearCanvasAction()" class="px-3 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 border border-rose-300 font-jua text-sm text-rose-800">
+                <button onclick="clearCanvasAll()" class="px-3 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 border border-rose-300 font-jua text-sm text-rose-800">
                   🗑️ 다 지우기
                 </button>
-                <button onclick="saveDrawingPNG()" class="px-3 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 font-jua text-sm text-emerald-800" title="그림 이미지로 저장">
+                <button onclick="downloadSketchPNG()" class="px-3 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 font-jua text-sm text-emerald-800">
                   📸 간직하기
                 </button>
               </div>
             </div>
 
-            <!-- 캐치스케치 모드 전용 '완성! 공개하기' 버튼 -->
-            <button id="btn-reveal-catch" onclick="revealCatchDrawing()" class="hidden w-full py-3.5 rounded-2xl btn-bouncy btn-mint font-jua text-xl tracking-wide">
+            <!-- 캐치스케치 모드 전용 공개 버튼 -->
+            <button id="btn-reveal-catch" onclick="revealCatchToGuesser()" class="hidden w-full py-3.5 rounded-2xl btn-bouncy btn-mint font-jua text-xl tracking-wide">
               ✨ 다 그렸어요! 완성 그림 공개하기!
             </button>
           </div>
 
-          <!-- 맞히는 사람일 때 하단 안내 & 그림 저장 버튼 -->
-          <div id="guesser-tools-footer" class="hidden mt-3 flex items-center justify-between bg-amber-50 p-3 rounded-2xl border border-amber-200">
-            <span class="text-xs sm:text-sm font-bold text-amber-900">👀 그림을 보고 오른쪽에서 정답을 골라보세요!</span>
-            <button onclick="saveDrawingPNG()" class="px-3 py-1.5 rounded-xl bg-white border border-amber-300 font-jua text-xs sm:text-sm text-amber-900 hover:bg-amber-100">
-              📸 그림 간직하기
+          <!-- 맞히는 사람 하단 바 -->
+          <div id="guesser-footer" class="hidden mt-3 flex items-center justify-between bg-amber-50 p-3 rounded-2xl border border-amber-200">
+            <span class="text-xs sm:text-sm font-bold text-amber-950">👀 그림을 보고 오른쪽 보기 버튼을 눌러보세요!</span>
+            <button onclick="downloadSketchPNG()" class="px-3 py-1.5 rounded-xl bg-white border border-amber-300 font-jua text-xs sm:text-sm text-amber-950 hover:bg-amber-100">
+              📸 그림 저장
             </button>
           </div>
         </div>
 
-        <!-- 오른쪽: 정답 맞히기 & 실시간 응원 채팅 (5컬럼) -->
+        <!-- 오른쪽: 4지선다 보기 / 출제자 구두정답 버튼 / 채팅 (5컬럼) -->
         <div class="lg:col-span-5 sketch-card p-4 flex flex-col justify-between h-full">
           
-          <!-- [A] 맞히는 사람 전용: 아이용 4지선다 큰 버튼 -->
-          <div id="kids-choices-panel" class="hidden mb-4">
-            <div class="flex items-center justify-between mb-2">
-              <span class="font-jua text-lg text-amber-950">🎯 무엇을 그린 걸까요? 눌러보세요!</span>
-            </div>
-            <div id="choices-grid" class="grid grid-cols-2 gap-2.5">
-              <!-- JS로 4개 큰 터치 버튼 렌더링 -->
-            </div>
+          <!-- [A] 맞히는 사람 전용: 4지선다 큰 터치 버튼 -->
+          <div id="guesser-choices-box" class="hidden mb-4">
+            <div class="font-jua text-lg text-amber-950 mb-2">🎯 무엇을 그린 걸까요? 눌러보세요!</div>
+            <div id="choices-grid" class="grid grid-cols-2 gap-2.5"></div>
           </div>
 
-          <!-- [B] 출제자 전용: 직접 제시어 입력창 (난이도가 '직접 제시어 입력'일 때) -->
-          <div id="custom-word-panel" class="hidden mb-4 p-3.5 rounded-2xl bg-purple-50 border-2 border-purple-200">
-            <label class="block font-jua text-base text-purple-900 mb-1.5">✍️ 내가 그릴 비밀 제시어 정하기</label>
+          <!-- [B] 출제자 전용: 말로 정답 맞혔을 때 인정 버튼 & 패스 -->
+          <div id="drawer-action-box" class="hidden mb-4 p-3.5 rounded-2xl bg-emerald-50 border-2 border-emerald-200">
+            <p class="text-xs text-emerald-900 font-bold mb-2">🗣️ 아이가 입으로 정답을 외쳤다면 바로 눌러주세요!</p>
             <div class="flex gap-2">
-              <input id="input-custom-word" type="text" maxlength="15" placeholder="예: 공룡, 딸기케이크" 
-                class="flex-1 px-3 py-2 rounded-xl bg-white border-2 border-purple-200 font-jua text-lg focus:outline-none focus:border-purple-400" />
-              <button onclick="setCustomWord()" class="px-4 py-2 rounded-xl bg-purple-500 text-white font-jua text-base">
-                확인
-              </button>
-            </div>
-          </div>
-
-          <!-- [C] 출제자 전용: 구두 정답 인정 버튼 (아이와 말로 맞힐 때 유용!) -->
-          <div id="drawer-control-panel" class="hidden mb-4 p-3.5 rounded-2xl bg-emerald-50 border-2 border-emerald-200">
-            <p class="text-xs text-emerald-800 font-bold mb-2">🗣️ 아이가 말로 정답을 외쳤나요? 아래 버튼을 눌러주세요!</p>
-            <div class="flex gap-2">
-              <button onclick="drawerApproveCorrect()" class="flex-1 py-3 rounded-xl btn-bouncy btn-mint font-jua text-lg">
+              <button onclick="approveVerbalCorrect()" class="flex-1 py-3 rounded-xl btn-bouncy btn-mint font-jua text-lg">
                 ⭕ 말로 정답 맞혔어요!
               </button>
-              <button onclick="skipTurn()" class="px-3 py-3 rounded-xl bg-stone-200 hover:bg-stone-300 font-jua text-sm text-stone-700">
+              <button onclick="skipCurrentWord()" class="px-3.5 py-3 rounded-xl bg-stone-200 hover:bg-stone-300 font-jua text-sm text-stone-700">
                 패스 ⏭️
               </button>
             </div>
           </div>
 
-          <!-- [D] 실시간 채팅 & 정답 입력 로그 -->
-          <div class="flex-1 flex flex-col min-h-[220px]">
-            <div class="font-jua text-base text-stone-700 mb-1.5 flex items-center gap-1.5">
-              <span>💬 정답 외치기 & 응원 대화</span>
-            </div>
-            <div id="chat-messages" class="flex-1 bg-amber-50/50 rounded-2xl border-2 border-amber-100 p-3 overflow-y-auto space-y-2 max-h-[250px] mb-2.5">
-              <!-- JS로 채팅 메시지 렌더링 -->
-            </div>
+          <!-- [C] 실시간 채팅 & 정답 입력 -->
+          <div class="flex-1 flex flex-col min-h-[210px]">
+            <div class="font-jua text-base text-stone-700 mb-1.5">💬 정답 외치기 & 응원 대화</div>
+            <div id="chat-log" class="flex-1 bg-amber-50/50 rounded-2xl border-2 border-amber-100 p-3 overflow-y-auto space-y-2 max-h-[240px] mb-2.5"></div>
 
-            <!-- 텍스트 정답 입력창 -->
-            <form onsubmit="submitGuessText(event)" class="flex gap-2">
-              <input id="input-guess" type="text" maxlength="20" placeholder="정답이나 응원을 입력해요..." 
+            <form onsubmit="handleChatSubmit(event)" class="flex gap-2">
+              <input id="input-chat" type="text" maxlength="20" placeholder="정답이나 응원을 입력해요..."
                 class="flex-1 px-3.5 py-2.5 rounded-2xl bg-white border-2 border-amber-200 focus:border-amber-400 focus:outline-none text-base font-medium" />
-              <button type="submit" class="px-4 py-2.5 rounded-2xl btn-bouncy btn-primary font-jua text-lg">
+              <button type="submit" class="px-4 py-2.5 rounded-2xl btn-bouncy btn-coral font-jua text-lg">
                 전송
               </button>
             </form>
@@ -521,99 +471,127 @@
 
   </main>
 
-  <!-- [모달 1] 정답 축하 & 칭찬 팝업 -->
+  <!-- [모달 1] 정답 축하 팝업 -->
   <div id="celebration-modal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
     <div class="sketch-card max-w-md w-full p-6 text-center bg-gradient-to-b from-amber-50 to-white animate-pop">
       <div class="text-6xl mb-2 animate-bounce">🏆</div>
-      <div id="celebration-praise" class="inline-block px-4 py-1 rounded-full bg-amber-200 text-amber-900 font-jua text-lg mb-2">
+      <div id="cel-praise" class="inline-block px-4 py-1 rounded-full bg-amber-200 text-amber-950 font-jua text-lg mb-2">
         우와! 천재 화가 탄생!
       </div>
-      <h2 id="celebration-title" class="font-jua text-3xl text-orange-600 mb-2">정답이에요!</h2>
-      <p id="celebration-desc" class="text-base text-stone-700 font-medium mb-4">
-        정답은 <strong class="text-xl text-amber-950">[사과]</strong> 였어요!
+      <h2 id="cel-title" class="font-jua text-3xl text-orange-600 mb-2">정답이에요!</h2>
+      <p id="cel-desc" class="text-base text-stone-700 font-medium mb-4">
+        정답은 <strong class="text-2xl text-amber-950">[사과]</strong> 였어요!
       </p>
-      
-      <div id="celebration-bonus" class="mb-5 p-3 rounded-2xl bg-sky-50 border-2 border-sky-200 text-sm text-sky-900 font-bold">
+      <div id="cel-bonus" class="mb-5 p-3 rounded-2xl bg-sky-50 border-2 border-sky-200 text-sm text-sky-950 font-bold">
         ⭐ 별점 +2개 획득!
       </div>
-
       <div class="flex flex-col sm:flex-row gap-2.5">
-        <button onclick="saveDrawingPNG()" class="flex-1 py-3.5 rounded-2xl btn-bouncy btn-yellow font-jua text-lg">
+        <button onclick="downloadSketchPNG()" class="flex-1 py-3.5 rounded-2xl btn-bouncy btn-yellow font-jua text-lg">
           📸 그림 간직하기
         </button>
-        <button onclick="nextRound()" class="flex-1 py-3.5 rounded-2xl btn-bouncy btn-primary font-jua text-xl">
+        <button onclick="proceedNextTurn()" class="flex-1 py-3.5 rounded-2xl btn-bouncy btn-coral font-jua text-xl">
           다음 차례로! ➡️
         </button>
       </div>
     </div>
   </div>
 
-  <!-- [모달 2] 커스텀 알림/확인 모달 (alert/confirm 대체) -->
-  <div id="custom-dialog" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+  <!-- [모달 2] 범용 알림/확인 다이얼로그 (alert/confirm 대체) -->
+  <div id="dialog-modal" class="hidden fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-4">
     <div class="sketch-card max-w-sm w-full p-6 text-center animate-pop">
-      <div id="dialog-icon" class="text-4xl mb-2">💡</div>
-      <h3 id="dialog-title" class="font-jua text-2xl text-amber-950 mb-2">알림</h3>
-      <p id="dialog-message" class="text-sm text-stone-600 mb-5 leading-relaxed">내용</p>
-      <div id="dialog-buttons" class="flex gap-2 justify-center">
-        <!-- JS 동적 생성 -->
-      </div>
+      <div id="dlg-icon" class="text-4xl mb-2">💡</div>
+      <h3 id="dlg-title" class="font-jua text-2xl text-amber-950 mb-2">안내</h3>
+      <p id="dlg-msg" class="text-sm text-stone-600 mb-5 leading-relaxed"></p>
+      <div id="dlg-btns" class="flex gap-2 justify-center"></div>
     </div>
   </div>
 
-  <!-- Firebase SDK & 게임 로직 -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, addDoc, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
+  <script>
     // ==========================================
-    // 1. Firebase 초기화 및 인증 (Rule 1, 2, 3 준수)
+    // 1. 제시어 사전 (총 175개: 캐릭터·판타지, 동물, 음식, 생활·놀이, 탈것·자연)
     // ==========================================
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'catch-sketch-family';
-    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
-
-    let app = null;
-    let db = null;
-    let auth = null;
-    let currentUser = null;
-    let isOfflineDemoMode = false;
-
-    // 전역 상태 객체
-    window.state = {
-      uid: null,
-      playerName: '',
-      avatar: '🐶',
-      roomCode: null,
-      roomData: null,
-      unsubscribeRoom: null,
-      unsubscribeStrokes: null,
-      unsubscribeChats: null,
-      soundEnabled: true,
-      // 캔버스 상태
-      brushColor: '#2B2B2B',
-      brushSize: 9,
-      isEraser: false,
-      localStrokes: [], // 내가 그린 획 배열 (Undo 및 동기화용)
-      remoteStrokes: [], // 상대방 화면에서 수신한 획 배열
-      currentStrokePoints: [],
-      isDrawing: false,
-      timerInterval: null,
-      lastCelebratedRound: 0
+    const WORD_BANK = {
+      character: [
+        { word: '치이카와', emoji: '🐹' }, { word: '하치와레', emoji: '🐱' }, { word: '우사기', emoji: '🐰' },
+        { word: '모몽가', emoji: '🐿️' }, { word: '시사', emoji: '🦁' }, { word: '쿠리만주', emoji: '🌰' },
+        { word: '가나디', emoji: '🐶' }, { word: '흰둥이', emoji: '🐕' }, { word: '짱구', emoji: '👦' },
+        { word: '맹구', emoji: '💧' }, { word: '호빵맨', emoji: '🦸' }, { word: '미피', emoji: '🐇' },
+        { word: '지지', emoji: '🐈‍⬛' }, { word: '한교동', emoji: '🐟' }, { word: '시나모롤', emoji: '☁️' },
+        { word: '쿠로미', emoji: '😈' }, { word: '마이멜로디', emoji: '🎀' }, { word: '헬로키티', emoji: '🐱' },
+        { word: '폼폼푸린', emoji: '🍮' }, { word: '포차코', emoji: '🐾' }, { word: '피카츄', emoji: '⚡' },
+        { word: '꼬부기', emoji: '🐢' }, { word: '파이리', emoji: '🔥' }, { word: '토토로', emoji: '🌳' },
+        { word: '엘사', emoji: '❄️' }, { word: '올라프', emoji: '⛄' }, { word: '인어공주', emoji: '🧜‍♀️' },
+        { word: '신데렐라', emoji: '👠' }, { word: '백설공주', emoji: '🍎' }, { word: '유니콘', emoji: '🦄' },
+        { word: '요정', emoji: '🧚' }, { word: '마법사', emoji: '🧙' }, { word: '왕관', emoji: '👑' },
+        { word: '마법지팡이', emoji: '🪄' }
+      ],
+      animal: [
+        { word: '강아지', emoji: '🐶' }, { word: '고양이', emoji: '🐱' }, { word: '토끼', emoji: '🐰' },
+        { word: '곰돌이', emoji: '🐻' }, { word: '판다', emoji: '🐼' }, { word: '여우', emoji: '🦊' },
+        { word: '다람쥐', emoji: '🐿️' }, { word: '햄스터', emoji: '🐹' }, { word: '병아리', emoji: '🐥' },
+        { word: '펭귄', emoji: '🐧' }, { word: '사자', emoji: '🦁' }, { word: '호랑이', emoji: '🐯' },
+        { word: '기린', emoji: '🦒' }, { word: '코끼리', emoji: '🐘' }, { word: '하마', emoji: '🦛' },
+        { word: '원숭이', emoji: '🐵' }, { word: '돼지', emoji: '🐷' }, { word: '젖소', emoji: '🐮' },
+        { word: '양', emoji: '🐑' }, { word: '오리', emoji: '🦆' }, { word: '개구리', emoji: '🐸' },
+        { word: '거북이', emoji: '🐢' }, { word: '돌고래', emoji: '🐬' }, { word: '고래', emoji: '🐳' },
+        { word: '상어', emoji: '🦈' }, { word: '문어', emoji: '🐙' }, { word: '꽃게', emoji: '🦀' },
+        { word: '해파리', emoji: '🪼' }, { word: '나비', emoji: '🦋' }, { word: '무당벌레', emoji: '🐞' },
+        { word: '꿀벌', emoji: '🐝' }, { word: '공룡', emoji: '🦖' }, { word: '부엉이', emoji: '🦉' },
+        { word: '수달', emoji: '🦦' }, { word: '알파카', emoji: '🦙' }
+      ],
+      food: [
+        { word: '딸기', emoji: '🍓' }, { word: '수박', emoji: '🍉' }, { word: '사과', emoji: '🍎' },
+        { word: '바나나', emoji: '🍌' }, { word: '포도', emoji: '🍇' }, { word: '복숭아', emoji: '🍑' },
+        { word: '파인애플', emoji: '🍍' }, { word: '체리', emoji: '🍒' }, { word: '귤', emoji: '🍊' },
+        { word: '옥수수', emoji: '🌽' }, { word: '당근', emoji: '🥕' }, { word: '브로콜리', emoji: '🥦' },
+        { word: '아이스크림', emoji: '🍦' }, { word: '케이크', emoji: '🎂' }, { word: '도넛', emoji: '🍩' },
+        { word: '마카롱', emoji: '🧁' }, { word: '사탕', emoji: '🍬' }, { word: '초콜릿', emoji: '🍫' },
+        { word: '쿠키', emoji: '🍪' }, { word: '푸딩', emoji: '🍮' }, { word: '붕어빵', emoji: '🐟' },
+        { word: '떡볶이', emoji: '🌶️' }, { word: '김밥', emoji: '🍙' }, { word: '주먹밥', emoji: '🍙' },
+        { word: '계란프라이', emoji: '🍳' }, { word: '햄버거', emoji: '🍔' }, { word: '피자', emoji: '🍕' },
+        { word: '감자튀김', emoji: '🍟' }, { word: '핫도그', emoji: '🌭' }, { word: '스파게티', emoji: '🍝' },
+        { word: '만두', emoji: '🥟' }, { word: '우유', emoji: '🥛' }, { word: '주스', emoji: '🧃' }
+      ],
+      life: [
+        { word: '크레파스', emoji: '🖍️' }, { word: '색연필', emoji: '✏️' }, { word: '스케치북', emoji: '📒' },
+        { word: '가위', emoji: '✂️' }, { word: '풀', emoji: '🧴' }, { word: '책가방', emoji: '🎒' },
+        { word: '연필', emoji: '✏️' }, { word: '지우개', emoji: '🧽' }, { word: '우산', emoji: '☂️' },
+        { word: '장화', emoji: '👢' }, { word: '모자', emoji: '🧢' }, { word: '리본', emoji: '🎀' },
+        { word: '원피스', emoji: '👗' }, { word: '구두', emoji: '👠' }, { word: '운동화', emoji: '👟' },
+        { word: '안경', emoji: '👓' }, { word: '시계', emoji: '⏰' }, { word: '칫솔', emoji: '🪥' },
+        { word: '치약', emoji: '🧴' }, { word: '비누', emoji: '🧼' }, { word: '거울', emoji: '🪞' },
+        { word: '빗', emoji: '🪮' }, { word: '인형', emoji: '🧸' }, { word: '곰인형', emoji: '🧸' },
+        { word: '로봇', emoji: '🤖' }, { word: '블록', emoji: '🧱' }, { word: '공', emoji: '⚽' },
+        { word: '풍선', emoji: '🎈' }, { word: '비눗방울', emoji: '🫧' }, { word: '그네', emoji: '⛓️' },
+        { word: '미끄럼틀', emoji: '🛝' }, { word: '시소', emoji: '⚖️' }, { word: '자전거', emoji: '🚲' },
+        { word: '킥보드', emoji: '🛴' }, { word: '피아노', emoji: '🎹' }, { word: '마이크', emoji: '🎤' },
+        { word: '카메라', emoji: '📷' }, { word: '편지', emoji: '✉️' }
+      ],
+      vehicle: [
+        { word: '자동차', emoji: '🚗' }, { word: '경찰차', emoji: '🚓' }, { word: '소방차', emoji: '🚒' },
+        { word: '구급차', emoji: '🚑' }, { word: '버스', emoji: '🚌' }, { word: '스쿨버스', emoji: '🚐' },
+        { word: '기차', emoji: '🚂' }, { word: '비행기', emoji: '✈️' }, { word: '헬리콥터', emoji: '🚁' },
+        { word: '배', emoji: '🚢' }, { word: '요트', emoji: '⛵' }, { word: '잠수함', emoji: '🛥️' },
+        { word: '로켓', emoji: '🚀' }, { word: '우주선', emoji: '🛸' }, { word: '굴착기', emoji: '🚜' },
+        { word: '트럭', emoji: '🚚' }, { word: '해', emoji: '☀️' }, { word: '달', emoji: '🌙' },
+        { word: '별', emoji: '⭐' }, { word: '구름', emoji: '☁️' }, { word: '무지개', emoji: '🌈' },
+        { word: '비', emoji: '🌧️' }, { word: '눈사람', emoji: '⛄' }, { word: '꽃', emoji: '🌸' },
+        { word: '해바라기', emoji: '🌻' }, { word: '튤립', emoji: '🌷' }, { word: '나무', emoji: '🌳' },
+        { word: '산', emoji: '⛰️' }, { word: '바다', emoji: '🌊' }, { word: '성', emoji: '🏰' }
+      ]
     };
 
-    // 아바타 목록
     const AVATARS = [
       { emoji: '🐶', name: '강아지' },
       { emoji: '🐰', name: '토끼' },
       { emoji: '🐱', name: '고양이' },
       { emoji: '🐻', name: '곰돌이' },
-      { emoji: '🦊', name: '여우' },
-      { emoji: '🐼', name: '판다' },
       { emoji: '🐥', name: '병아리' },
-      { emoji: '🦄', name: '유니콘' }
+      { emoji: '🦄', name: '유니콘' },
+      { emoji: '🐼', name: '판다' },
+      { emoji: '🦊', name: '여우' }
     ];
 
-    // 컬러 팔레트 (8색: 검정 + 파스텔/원색)
     const COLORS = [
       { hex: '#2B2B2B', name: '검정' },
       { hex: '#FF5252', name: '빨강' },
@@ -625,77 +603,7 @@
       { hex: '#F48FB1', name: '분홍' }
     ];
 
-    // 7살 어린이 맞춤 제시어 사전 (총 173개 단어, 5개 카테고리)
-    const WORD_BANK = {
-      character: [
-        { word: '치이카와', emoji: '🐹' }, { word: '하치와레', emoji: '🐱' }, { word: '우사기', emoji: '🐰' },
-        { word: '모몽가', emoji: '🐿️' }, { word: '가나디', emoji: '🐶' }, { word: '흰둥이', emoji: '🐕' },
-        { word: '짱구', emoji: '👦' }, { word: '호빵맨', emoji: '🦸' }, { word: '미피', emoji: '🐇' },
-        { word: '시나모롤', emoji: '☁️' }, { word: '쿠로미', emoji: '😈' }, { word: '마이멜로디', emoji: '🎀' },
-        { word: '헬로키티', emoji: '🐱' }, { word: '폼폼푸린', emoji: '🍮' }, { word: '포차코', emoji: '🐾' },
-        { word: '피카츄', emoji: '⚡' }, { word: '꼬부기', emoji: '🐢' }, { word: '파이리', emoji: '🔥' },
-        { word: '토토로', emoji: '🌳' }, { word: '엘사', emoji: '❄️' }, { word: '올라프', emoji: '⛄' },
-        { word: '인어공주', emoji: '🧜‍♀️' }, { word: '신데렐라', emoji: '👠' }, { word: '백설공주', emoji: '🍎' },
-        { word: '유니콘', emoji: '🦄' }, { word: '요정', emoji: '🧚' }, { word: '마법사', emoji: '🧙' },
-        { word: '왕관', emoji: '👑' }, { word: '마법지팡이', emoji: '🪄' }, { word: '무지개', emoji: '🌈' },
-        { word: '구름', emoji: '☁️' }, { word: '별', emoji: '⭐' }, { word: '달', emoji: '🌙' }, { word: '해님', emoji: '☀️' }
-      ],
-      animal: [
-        { word: '강아지', emoji: '🐶' }, { word: '고양이', emoji: '🐱' }, { word: '토끼', emoji: '🐰' },
-        { word: '곰돌이', emoji: '🐻' }, { word: '판다', emoji: '🐼' }, { word: '여우', emoji: '🦊' },
-        { word: '다람쥐', emoji: '🐿️' }, { word: '햄스터', emoji: '🐹' }, { word: '병아리', emoji: '🐥' },
-        { word: '오리', emoji: '🦆' }, { word: '펭귄', emoji: '🐧' }, { word: '사자', emoji: '🦁' },
-        { word: '호랑이', emoji: '🐯' }, { word: '기린', emoji: '🦒' }, { word: '코끼리', emoji: '🐘' },
-        { word: '하마', emoji: '🦛' }, { word: '악어', emoji: '🐊' }, { word: '원숭이', emoji: '🐵' },
-        { word: '돼지', emoji: '🐷' }, { word: '젖소', emoji: '🐮' }, { word: '양', emoji: '🐑' },
-        { word: '말', emoji: '🐴' }, { word: '개구리', emoji: '🐸' }, { word: '거북이', emoji: '🐢' },
-        { word: '고래', emoji: '🐳' }, { word: '돌고래', emoji: '🐬' }, { word: '상어', emoji: '🦈' },
-        { word: '문어', emoji: '🐙' }, { word: '꽃게', emoji: '🦀' }, { word: '불가사리', emoji: '⭐' },
-        { word: '나비', emoji: '🦋' }, { word: '무당벌레', emoji: '🐞' }, { word: '꿀벌', emoji: '🐝' },
-        { word: '공룡', emoji: '🦖' }, { word: '물고기', emoji: '🐟' }
-      ],
-      food: [
-        { word: '딸기', emoji: '🍓' }, { word: '사과', emoji: '🍎' }, { word: '바나나', emoji: '🍌' },
-        { word: '수박', emoji: '🍉' }, { word: '포도', emoji: '🍇' }, { word: '복숭아', emoji: '🍑' },
-        { word: '파인애플', emoji: '🍍' }, { word: '체리', emoji: '🍒' }, { word: '귤', emoji: '🍊' },
-        { word: '옥수수', emoji: '🌽' }, { word: '당근', emoji: '🥕' }, { word: '브로콜리', emoji: '🥦' },
-        { word: '버섯', emoji: '🍄' }, { word: '아이스크림', emoji: '🍦' }, { word: '케이크', emoji: '🎂' },
-        { word: '도넛', emoji: '🍩' }, { word: '사탕', emoji: '🍬' }, { word: '초콜릿', emoji: '🍫' },
-        { word: '쿠키', emoji: '🍪' }, { word: '마카롱', emoji: '🧁' }, { word: '푸딩', emoji: '🍮' },
-        { word: '붕어빵', emoji: '🐟' }, { word: '떡볶이', emoji: '🌶️' }, { word: '김밥', emoji: '🍙' },
-        { word: '주먹밥', emoji: '🍙' }, { word: '계란후라이', emoji: '🍳' }, { word: '햄버거', emoji: '🍔' },
-        { word: '피자', emoji: '🍕' }, { word: '감자튀김', emoji: '🍟' }, { word: '핫도그', emoji: '🌭' },
-        { word: '라면', emoji: '🍜' }, { word: '우유', emoji: '🥛' }, { word: '주스', emoji: '🧃' }
-      ],
-      life: [
-        { word: '연필', emoji: '✏️' }, { word: '지우개', emoji: '🧽' }, { word: '가위', emoji: '✂️' },
-        { word: '풀', emoji: '🧴' }, { word: '크레파스', emoji: '🖍️' }, { word: '스케치북', emoji: '📒' },
-        { word: '책가방', emoji: '🎒' }, { word: '우산', emoji: '☂️' }, { word: '장화', emoji: '👢' },
-        { word: '모자', emoji: '🧢' }, { word: '안경', emoji: '👓' }, { word: '리본', emoji: '🎀' },
-        { word: '원피스', emoji: '👗' }, { word: '구두', emoji: '👠' }, { word: '양말', emoji: '🧦' },
-        { word: '칫솔', emoji: '🪥' }, { word: '치약', emoji: '🧴' }, { word: '비누', emoji: '🧼' },
-        { word: '거울', emoji: '🪞' }, { word: '빗', emoji: '🪮' }, { word: '침대', emoji: '🛏️' },
-        { word: '베개', emoji: '🛋️' }, { word: '이불', emoji: '🛌' }, { word: '시계', emoji: '⏰' },
-        { word: '전화기', emoji: '📱' }, { word: '카메라', emoji: '📷' }, { word: '텔레비전', emoji: '📺' },
-        { word: '컴퓨터', emoji: '💻' }, { word: '컵', emoji: '🥤' }, { word: '숟가락', emoji: '🥄' },
-        { word: '젓가락', emoji: '🥢' }, { word: '풍선', emoji: '🎈' }, { word: '인형', emoji: '🧸' },
-        { word: '로봇', emoji: '🤖' }, { word: '블록', emoji: '🧱' }, { word: '그네', emoji: '⛓️' },
-        { word: '미끄럼틀', emoji: '🛝' }, { word: '선물상자', emoji: '🎁' }
-      ],
-      vehicle: [
-        { word: '자동차', emoji: '🚗' }, { word: '버스', emoji: '🚌' }, { word: '경찰차', emoji: '🚓' },
-        { word: '소방차', emoji: '🚒' }, { word: '구급차', emoji: '🚑' }, { word: '기차', emoji: '🚂' },
-        { word: '비행기', emoji: '✈️' }, { word: '헬리콥터', emoji: '🚁' }, { word: '배', emoji: '🚢' },
-        { word: '요트', emoji: '⛵' }, { word: '자전거', emoji: '🚲' }, { word: '킥보드', emoji: '🛴' },
-        { word: '로켓', emoji: '🚀' }, { word: '우주선', emoji: '🛸' }, { word: '나무', emoji: '🌳' },
-        { word: '꽃', emoji: '🌸' }, { word: '해바라기', emoji: '🌻' }, { word: '튤립', emoji: '🌷' },
-        { word: '나뭇잎', emoji: '🍃' }, { word: '눈사람', emoji: '⛄' }, { word: '산', emoji: '⛰️' },
-        { word: '바다', emoji: '🌊' }, { word: '집', emoji: '🏠' }, { word: '성', emoji: '🏰' },
-        { word: '학교', emoji: '🏫' }, { word: '병원', emoji: '🏥' }, { word: '하트', emoji: '❤️' }
-      ]
-    };
-
-    const PRAISE_MESSAGES = [
+    const PRAISES = [
       "우와! 천재 화가 탄생!",
       "정답이에요! 정말 최고예요!",
       "그림 실력이 예술인데요?!",
@@ -703,134 +611,124 @@
       "환상의 짝꿍! 완벽해요!"
     ];
 
-    // 사운드 효과 (Tone.js)
+    // ==========================================
+    // 2. 전역 상태 & PeerJS 설정
+    // ==========================================
+    const PEER_PREFIX = 'catchsketch-hua-';
+    const PEER_CONFIG = {
+      debug: 1,
+      config: {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun2.l.google.com:19302' }
+        ]
+      }
+    };
+
+    const state = {
+      mode: 'peer', // 'peer' (2태블릿 실시간) | 'local' (한 기기 2인용)
+      role: 'host', // 'host' | 'guest'
+      peer: null,
+      connections: [], // Host가 관리하는 Guest DataConnection 목록
+      hostConn: null,  // Guest가 Host와 연결된 DataConnection
+      myId: 'p_' + Math.random().toString(36).substring(2, 9),
+      nickname: '',
+      avatar: '🐶',
+      roomCode: '',
+      soundOn: true,
+      // 게임 상태 (Host가 권위 있게 관리하고 Guest에게 브로드캐스트)
+      game: {
+        status: 'waiting', // waiting | playing | round_end
+        settings: {
+          gameMode: 'relaxed', // relaxed | catch
+          category: 'all',     // all | character | animal | food | life | vehicle
+          showChoices: true
+        },
+        players: [], // [{ id, name, avatar, score, isHost }]
+        round: 1,
+        drawerIndex: 0,
+        currentWord: '',
+        currentEmoji: '🎨',
+        choices: [],
+        revealed: true,
+        strokeCount: 0,
+        winnerInfo: null
+      },
+      // 로컬 2인용 전용 턴 인덱스
+      localTurn: 0, // 0: Player 1 그리기, 1: Player 2 그리기
+      // 캔버스 상태
+      brushColor: '#2B2B2B',
+      brushSize: 9,
+      isEraser: false,
+      strokes: [], // [{ color, size, points: [{x, y}] }]
+      currentStroke: null,
+      isDrawing: false
+    };
+
+    // ==========================================
+    // 3. 사운드 & UI 초기화
+    // ==========================================
     function playSound(type) {
-      if (!window.state.soundEnabled || typeof Tone === 'undefined') return;
+      if (!state.soundOn || typeof Tone === 'undefined') return;
       try {
         if (Tone.context.state !== 'running') Tone.start();
         const synth = new Tone.Synth().toDestination();
         const now = Tone.now();
-        if (type === 'click') {
-          synth.triggerAttackRelease('C5', '32n', now);
-        } else if (type === 'pop') {
-          synth.triggerAttackRelease('E5', '16n', now);
-        } else if (type === 'success') {
+        if (type === 'click') synth.triggerAttackRelease('C5', '32n', now);
+        else if (type === 'pop') synth.triggerAttackRelease('E5', '16n', now);
+        else if (type === 'wrong') synth.triggerAttackRelease('A3', '16n', now);
+        else if (type === 'success') {
           synth.triggerAttackRelease('C5', '16n', now);
           synth.triggerAttackRelease('E5', '16n', now + 0.1);
           synth.triggerAttackRelease('G5', '16n', now + 0.2);
           synth.triggerAttackRelease('C6', '8n', now + 0.3);
-        } else if (type === 'wrong') {
-          synth.triggerAttackRelease('A3', '16n', now);
         }
-      } catch (e) {
-        // 오디오 컨텍스트 제한 무시
-      }
+      } catch (e) {}
     }
 
-    window.toggleSound = () => {
-      window.state.soundEnabled = !window.state.soundEnabled;
-      document.getElementById('sound-icon').textContent = window.state.soundEnabled ? '🔊' : '🔇';
-      const label = document.querySelector('#btn-sound span:last-child');
-      if (label) label.textContent = window.state.soundEnabled ? '소리 켜짐' : '소리 꺼짐';
-      if (window.state.soundEnabled) playSound('click');
-    };
-
-    // 초기화 실행
-    async function initApp() {
-      renderAvatarGrid();
-      renderColorPalette();
-      setupCanvasEvents();
-
-      try {
-        if (firebaseConfig) {
-          app = initializeApp(firebaseConfig);
-          db = getFirestore(app);
-          auth = getAuth(app);
-
-          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-            await signInWithCustomToken(auth, __initial_auth_token);
-          } else {
-            await signInAnonymously(auth);
-          }
-
-          onAuthStateChanged(auth, (user) => {
-            if (user) {
-              currentUser = user;
-              window.state.uid = user.uid;
-              showView('lobby');
-            }
-          });
-        } else {
-          // Firebase 설정이 없는 로컬 미리보기 환경 대비 폴백
-          isOfflineDemoMode = true;
-          window.state.uid = 'local_' + Math.random().toString(36).substring(2, 9);
-          showView('lobby');
-        }
-      } catch (error) {
-        console.error("Firebase 연결 오류:", error);
-        isOfflineDemoMode = true;
-        window.state.uid = 'local_' + Math.random().toString(36).substring(2, 9);
-        showView('lobby');
-      }
+    function toggleSound() {
+      state.soundOn = !state.soundOn;
+      document.getElementById('sound-icon').textContent = state.soundOn ? '🔊' : '🔇';
+      const span = document.querySelector('#btn-sound span:last-child');
+      if (span) span.textContent = state.soundOn ? '소리 켜짐' : '소리 꺼짐';
+      if (state.soundOn) playSound('click');
     }
 
-    // 화면 전환 관리
-    function showView(viewName) {
-      document.getElementById('auth-status').classList.add('hidden');
-      document.getElementById('view-lobby').classList.add('hidden');
-      document.getElementById('view-waiting').classList.add('hidden');
-      document.getElementById('view-game').classList.add('hidden');
-
-      document.getElementById(`view-${viewName}`).classList.remove('hidden');
-
-      const leaveBtn = document.getElementById('btn-leave-room');
-      if (viewName === 'lobby') {
-        leaveBtn.classList.add('hidden');
-      } else {
-        leaveBtn.classList.remove('hidden');
-      }
-
-      if (viewName === 'game') {
-        setTimeout(resizeCanvas, 50);
-      }
-    }
-
-    // 아바타 그리드 렌더링
-    function renderAvatarGrid() {
+    function renderAvatars() {
       const grid = document.getElementById('avatar-grid');
       grid.innerHTML = AVATARS.map(av => {
-        const selected = window.state.avatar === av.emoji;
+        const active = state.avatar === av.emoji;
         return `
-          <button type="button" onclick="selectAvatar('${av.emoji}')" 
-            class="p-2.5 rounded-2xl border-2 flex flex-col items-center justify-center transition-all ${selected ? 'bg-amber-200 border-amber-500 scale-105 shadow-sm' : 'bg-amber-50/50 border-amber-100 hover:bg-amber-100'}">
-            <span class="text-3xl mb-0.5">${av.emoji}</span>
-            <span class="text-xs font-bold text-stone-700">${av.name}</span>
+          <button type="button" onclick="selectAvatar('${av.emoji}')"
+            class="p-2 rounded-2xl border-2 flex flex-col items-center justify-center transition-all ${active ? 'bg-amber-200 border-amber-500 scale-105 shadow-xs' : 'bg-amber-50/50 border-amber-100 hover:bg-amber-100'}">
+            <span class="text-3xl">${av.emoji}</span>
+            <span class="text-xs font-bold text-stone-700 mt-0.5">${av.name}</span>
           </button>
         `;
       }).join('');
     }
 
-    window.selectAvatar = (emoji) => {
+    function selectAvatar(emoji) {
       playSound('click');
-      window.state.avatar = emoji;
-      renderAvatarGrid();
-    };
+      state.avatar = emoji;
+      renderAvatars();
+    }
 
-    // 컬러 팔레트 렌더링
-    function renderColorPalette() {
-      const container = document.getElementById('color-palette');
-      container.innerHTML = COLORS.map(c => {
-        const isSelected = !window.state.isEraser && window.state.brushColor === c.hex;
+    function renderPalette() {
+      const box = document.getElementById('palette-container');
+      box.innerHTML = COLORS.map(c => {
+        const active = !state.isEraser && state.brushColor === c.hex;
         return `
-          <button type="button" onclick="selectColor('${c.hex}')" title="${c.name}"
+          <button type="button" onclick="selectBrushColor('${c.hex}')" title="${c.name}"
             style="background-color: ${c.hex};"
-            class="w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 transition-transform ${isSelected ? 'scale-125 border-stone-900 ring-2 ring-amber-300' : 'border-white shadow-sm hover:scale-110'}">
+            class="w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 transition-transform ${active ? 'scale-125 border-stone-900 ring-2 ring-amber-300' : 'border-white shadow-xs hover:scale-110'}">
           </button>
         `;
       }).join('');
 
       const eraserBtn = document.getElementById('btn-eraser');
-      if (window.state.isEraser) {
+      if (state.isEraser) {
         eraserBtn.classList.add('bg-amber-200', 'border-amber-500');
         eraserBtn.classList.remove('bg-white', 'border-stone-300');
       } else {
@@ -839,23 +737,23 @@
       }
     }
 
-    window.selectColor = (hex) => {
+    function selectBrushColor(hex) {
       playSound('click');
-      window.state.isEraser = false;
-      window.state.brushColor = hex;
-      renderColorPalette();
-    };
+      state.isEraser = false;
+      state.brushColor = hex;
+      renderPalette();
+    }
 
-    window.selectEraser = () => {
+    function activateEraser() {
       playSound('click');
-      window.state.isEraser = true;
-      renderColorPalette();
-    };
+      state.isEraser = true;
+      renderPalette();
+    }
 
-    window.setBrushSize = (size) => {
+    function changeBrushSize(size) {
       playSound('click');
-      window.state.brushSize = size;
-      document.querySelectorAll('.brush-size-btn').forEach(btn => {
+      state.brushSize = size;
+      document.querySelectorAll('.size-btn').forEach(btn => {
         if (Number(btn.dataset.size) === size) {
           btn.classList.add('bg-amber-200', 'border-amber-400');
           btn.classList.remove('bg-white', 'border-stone-200');
@@ -864,383 +762,493 @@
           btn.classList.add('bg-white', 'border-stone-200');
         }
       });
-    };
+    }
 
-    // 커스텀 모달 유틸리티
-    function showDialog({ icon = '💡', title, message, buttons }) {
-      const modal = document.getElementById('custom-dialog');
-      document.getElementById('dialog-icon').textContent = icon;
-      document.getElementById('dialog-title').textContent = title;
-      document.getElementById('dialog-message').textContent = message;
+    function switchView(view) {
+      ['lobby', 'waiting', 'game'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.add('hidden');
+      });
+      document.getElementById(`view-${view}`).classList.remove('hidden');
 
-      const btnContainer = document.getElementById('dialog-buttons');
-      btnContainer.innerHTML = '';
+      const leaveBtn = document.getElementById('btn-leave');
+      const connBadge = document.getElementById('connection-badge');
+      if (view === 'lobby') {
+        leaveBtn.classList.add('hidden');
+        connBadge.classList.add('hidden');
+      } else {
+        leaveBtn.classList.remove('hidden');
+        connBadge.classList.remove('hidden');
+      }
+
+      if (view === 'game') {
+        setTimeout(resizeCanvas, 40);
+      }
+    }
+
+    function showDialog({ icon = '💡', title, msg, buttons }) {
+      const modal = document.getElementById('dialog-modal');
+      document.getElementById('dlg-icon').textContent = icon;
+      document.getElementById('dlg-title').textContent = title;
+      document.getElementById('dlg-msg').textContent = msg;
+
+      const btnWrap = document.getElementById('dlg-btns');
+      btnWrap.innerHTML = '';
       buttons.forEach(b => {
-        const btn = document.createElement('button');
-        btn.className = `px-5 py-2.5 rounded-2xl font-jua text-lg ${b.primary ? 'btn-primary' : 'bg-stone-200 text-stone-700'}`;
-        btn.textContent = b.label;
-        btn.onclick = () => {
+        const el = document.createElement('button');
+        el.className = `px-5 py-2.5 rounded-2xl font-jua text-lg ${b.primary ? 'btn-coral' : 'bg-stone-200 text-stone-700'}`;
+        el.textContent = b.label;
+        el.onclick = () => {
           modal.classList.add('hidden');
           if (b.onClick) b.onClick();
         };
-        btnContainer.appendChild(btn);
+        btnWrap.appendChild(el);
       });
       modal.classList.remove('hidden');
     }
 
+    function getMyDisplayName() {
+      const val = document.getElementById('input-nickname').value.trim();
+      if (val) return val;
+      const found = AVATARS.find(a => a.emoji === state.avatar);
+      return found ? `귀여운 ${found.name}` : '꼬마 화가';
+    }
+
     // ==========================================
-    // 2. 방 생성 및 참여 (Firestore Public Path)
+    // 4. PeerJS 실시간 4자리 방 생성 & 입장 로직
     // ==========================================
-    function getPlayerNameOrDefault() {
-      const raw = document.getElementById('input-player-name').value.trim();
-      if (raw) return raw;
-      const avObj = AVATARS.find(a => a.emoji === window.state.avatar);
-      return avObj ? `귀여운 ${avObj.name}` : '꼬마 화가';
+    function cleanupPeer() {
+      if (state.peer) {
+        try { state.peer.destroy(); } catch (e) {}
+        state.peer = null;
+      }
+      state.connections = [];
+      state.hostConn = null;
     }
 
-    function getRoomDocRef(code) {
-      return doc(db, 'artifacts', appId, 'public', 'data', 'catch_sketch_rooms', `room_${code}`);
-    }
-
-    function getStrokesColRef(code) {
-      return collection(db, 'artifacts', appId, 'public', 'data', `catch_sketch_strokes_${code}`);
-    }
-
-    function getChatsColRef(code) {
-      return collection(db, 'artifacts', appId, 'public', 'data', `catch_sketch_chats_${code}`);
-    }
-
-    window.createRoom = async () => {
-      if (!window.state.uid) return;
-      playSound('pop');
-      window.state.playerName = getPlayerNameOrDefault();
-      const code = String(Math.floor(1000 + Math.random() * 9000));
-
-      const initialRoom = {
-        roomCode: code,
-        hostId: window.state.uid,
-        status: 'waiting', // waiting | playing | round_end
-        settings: {
-          gameMode: 'relaxed', // relaxed | catch
-          timeLimit: 0,        // 0 | 60 | 90
-          difficulty: 'all',   // all | character | animal | food | life | vehicle | custom
-          showChoices: true
-        },
-        players: {
-          [window.state.uid]: {
-            uid: window.state.uid,
-            name: window.state.playerName,
-            avatar: window.state.avatar,
-            score: 0,
-            joinedAt: Date.now()
-          }
-        },
-        round: 1,
-        drawerId: window.state.uid,
-        currentWord: '',
-        currentEmoji: '🎨',
-        choices: [],
-        revealed: true,
-        strokeCount: 0,
-        roundStartedAt: 0,
-        winnerInfo: null,
-        clearSignal: 0
-      };
-
-      if (isOfflineDemoMode) {
-        window.state.roomCode = code;
-        window.state.roomData = initialRoom;
-        renderWaitingRoom();
-        showView('waiting');
+    // [Host] 4자리 방 만들기 (중복 ID 시 자동 재시도)
+    function createHostRoom(retryCount = 0) {
+      if (typeof Peer === 'undefined') {
+        showDialog({
+          icon: '⚠️',
+          title: '연결 모듈 로딩 중',
+          msg: '잠시 후 다시 한 번 방 만들기 버튼을 눌러주세요.',
+          buttons: [{ label: '확인', primary: true }]
+        });
         return;
       }
 
-      try {
-        await setDoc(getRoomDocRef(code), initialRoom);
-        subscribeToRoom(code);
-      } catch (err) {
-        console.error("방 생성 실패:", err);
+      playSound('pop');
+      cleanupPeer();
+      state.mode = 'peer';
+      state.role = 'host';
+      state.nickname = getMyDisplayName();
+
+      const btn = document.getElementById('btn-create-room');
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳ 방 번호 만드는 중...</span>';
+
+      const code = String(Math.floor(1000 + Math.random() * 9000));
+      const peerId = PEER_PREFIX + code;
+
+      const peer = new Peer(peerId, PEER_CONFIG);
+      state.peer = peer;
+
+      peer.on('open', () => {
+        btn.disabled = false;
+        btn.innerHTML = '<span>✨ 방 만들기 (4자리 번호 생성)</span>';
+
+        state.roomCode = code;
+        state.game.status = 'waiting';
+        state.game.players = [{
+          id: state.myId,
+          name: state.nickname,
+          avatar: state.avatar,
+          score: 0,
+          isHost: true
+        }];
+
+        document.getElementById('connection-badge-text').textContent = `방 #${code} 대기 중`;
+        renderWaitingView();
+        switchView('waiting');
+      });
+
+      // Guest가 연결 요청했을 때
+      peer.on('connection', (conn) => {
+        state.connections.push(conn);
+
+        conn.on('open', () => {
+          // 연결 직후 현재 방 상태 전송
+          conn.send({ type: 'SYNC_STATE', game: state.game, strokes: state.strokes });
+        });
+
+        conn.on('data', (msg) => {
+          handleHostReceivedMessage(conn, msg);
+        });
+
+        conn.on('close', () => {
+          state.connections = state.connections.filter(c => c !== conn);
+          if (conn.playerId) {
+            const leftPlayer = state.game.players.find(p => p.id === conn.playerId);
+            state.game.players = state.game.players.filter(p => p.id !== conn.playerId);
+            broadcastState();
+            if (leftPlayer) {
+              broadcastChat({ isSystem: true, text: `🚪 ${leftPlayer.name}님이 방에서 나갔어요.` });
+            }
+            if (state.game.status === 'waiting') renderWaitingView();
+            else renderGameView();
+          }
+        });
+      });
+
+      peer.on('error', (err) => {
+        btn.disabled = false;
+        btn.innerHTML = '<span>✨ 방 만들기 (4자리 번호 생성)</span>';
+
+        if (err.type === 'unavailable-id' && retryCount < 5) {
+          // 4자리 번호가 우연히 사용 중이면 새 번호로 자동 재시도
+          createHostRoom(retryCount + 1);
+          return;
+        }
         showDialog({
-          icon: '😢',
-          title: '방을 만들지 못했어요',
-          message: '인터넷 연결을 확인하고 다시 한 번 눌러주세요.',
+          icon: '📡',
+          title: '연결 서버 응답 지연',
+          msg: '잠시 후 다시 [방 만들기]를 눌러주세요. (오류: ' + err.type + ')',
           buttons: [{ label: '확인', primary: true }]
         });
-      }
-    };
+      });
+    }
 
-    window.joinRoom = async () => {
-      if (!window.state.uid) return;
+    // [Guest] 4자리 방 번호로 입장하기
+    function joinHostRoom() {
       const code = document.getElementById('input-room-code').value.trim();
-      if (code.length !== 4) {
+      if (code.length !== 4 || !/^\d{4}$/.test(code)) {
         playSound('wrong');
         showDialog({
           icon: '🔢',
-          title: '방 번호 4자리를 입력해 주세요',
-          message: '가족에게 받은 숫자 4자리 번호를 입력하면 들어갈 수 있어요!',
+          title: '4자리 방 번호를 입력해 주세요',
+          msg: '다른 태블릿에 뜬 숫자 4자리 번호를 입력하면 바로 연결됩니다!',
           buttons: [{ label: '알겠어요', primary: true }]
         });
         return;
       }
 
       playSound('pop');
-      window.state.playerName = getPlayerNameOrDefault();
+      cleanupPeer();
+      state.mode = 'peer';
+      state.role = 'guest';
+      state.nickname = getMyDisplayName();
+      state.roomCode = code;
 
-      if (isOfflineDemoMode) {
-        showDialog({
-          icon: '🌐',
-          title: '오프라인 모드 안내',
-          message: '현재 데모 환경에서는 방 만들기로 혼자 연습하기만 가능합니다.',
-          buttons: [{ label: '확인', primary: true }]
-        });
-        return;
-      }
+      const btn = document.getElementById('btn-join-room');
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳ 연결 중...</span>';
 
-      try {
-        const roomRef = getRoomDocRef(code);
-        const snap = await getDoc(roomRef);
-        if (!snap.exists()) {
-          playSound('wrong');
+      const peer = new Peer(undefined, PEER_CONFIG);
+      state.peer = peer;
+
+      let connected = false;
+      const timeoutTimer = setTimeout(() => {
+        if (!connected) {
+          btn.disabled = false;
+          btn.innerHTML = '<span>🚀 입장하기</span>';
+          cleanupPeer();
           showDialog({
             icon: '🔍',
-            title: '방을 찾을 수 없어요',
-            message: `[${code}] 번호의 방이 없어요. 번호를 다시 한 번 확인해 주세요!`,
-            buttons: [{ label: '확인', primary: true }]
+            title: `[${code}] 방을 찾지 못했어요`,
+            msg: '1) 방 번호 4자리가 맞는지 확인해 주세요.\n2) 먼저 만든 태블릿이 대기실 화면에 있는지 확인해 주세요!',
+            buttons: [{ label: '다시 확인하기', primary: true }]
           });
-          return;
         }
+      }, 8000);
 
-        const data = snap.data();
-        const updatedPlayers = {
-          ...(data.players || {}),
-          [window.state.uid]: {
-            uid: window.state.uid,
-            name: window.state.playerName,
-            avatar: window.state.avatar,
-            score: 0,
-            joinedAt: Date.now()
-          }
-        };
+      peer.on('open', () => {
+        const targetPeerId = PEER_PREFIX + code;
+        const conn = peer.connect(targetPeerId, { reliable: true });
+        state.hostConn = conn;
 
-        await updateDoc(roomRef, { players: updatedPlayers });
-        subscribeToRoom(code);
-      } catch (err) {
-        console.error("방 참여 실패:", err);
+        conn.on('open', () => {
+          connected = true;
+          clearTimeout(timeoutTimer);
+          btn.disabled = false;
+          btn.innerHTML = '<span>🚀 입장하기</span>';
+
+          document.getElementById('connection-badge-text').textContent = `방 #${code} 연결됨!`;
+
+          // 내 프로필 정보 Host에게 전송
+          conn.send({
+            type: 'JOIN_PLAYER',
+            player: {
+              id: state.myId,
+              name: state.nickname,
+              avatar: state.avatar,
+              score: 0,
+              isHost: false
+            }
+          });
+        });
+
+        conn.on('data', (msg) => {
+          handleGuestReceivedMessage(msg);
+        });
+
+        conn.on('close', () => {
+          showDialog({
+            icon: '🚪',
+            title: '방장과 연결이 끊어졌어요',
+            msg: '첫 화면으로 돌아갑니다.',
+            buttons: [{ label: '확인', primary: true, onClick: resetToLobby }]
+          });
+        });
+      });
+
+      peer.on('error', (err) => {
+        clearTimeout(timeoutTimer);
+        btn.disabled = false;
+        btn.innerHTML = '<span>🚀 입장하기</span>';
         showDialog({
           icon: '😢',
           title: '입장에 실패했어요',
-          message: '잠시 후 다시 시도해 주세요.',
+          msg: '방 번호를 확인하고 다시 한 번 눌러주세요.',
           buttons: [{ label: '확인', primary: true }]
         });
-      }
-    };
-
-    // 실시간 방 구독 (Rule 2 & Error Callback 준수)
-    function subscribeToRoom(code) {
-      window.state.roomCode = code;
-      if (window.state.unsubscribeRoom) window.state.unsubscribeRoom();
-      if (window.state.unsubscribeStrokes) window.state.unsubscribeStrokes();
-      if (window.state.unsubscribeChats) window.state.unsubscribeChats();
-
-      const roomRef = getRoomDocRef(code);
-      window.state.unsubscribeRoom = onSnapshot(roomRef, (snap) => {
-        if (!snap.exists()) {
-          showDialog({
-            icon: '🚪',
-            title: '방이 닫혔어요',
-            message: '방장이 게임을 종료하여 첫 화면으로 돌아갑니다.',
-            buttons: [{ label: '확인', primary: true, onClick: () => cleanupAndGoLobby() }]
-          });
-          return;
-        }
-
-        const prevData = window.state.roomData;
-        const newData = snap.data();
-        window.state.roomData = newData;
-
-        // 새 라운드 시작 시 로컬 캔버스 초기화 감지
-        if (!prevData || prevData.round !== newData.round || prevData.clearSignal !== newData.clearSignal) {
-          window.state.localStrokes = [];
-          window.state.remoteStrokes = [];
-          redrawCanvas();
-        }
-
-        if (newData.status === 'waiting') {
-          document.getElementById('celebration-modal').classList.add('hidden');
-          renderWaitingRoom();
-          if (document.getElementById('view-waiting').classList.contains('hidden')) {
-            showView('waiting');
-          }
-        } else if (newData.status === 'playing') {
-          document.getElementById('celebration-modal').classList.add('hidden');
-          if (document.getElementById('view-game').classList.contains('hidden')) {
-            showView('game');
-          }
-          renderGameScreen();
-        } else if (newData.status === 'round_end') {
-          if (document.getElementById('view-game').classList.contains('hidden')) {
-            showView('game');
-          }
-          renderGameScreen();
-          showCelebrationModal(newData);
-        }
-      }, (error) => {
-        console.error("방 동기화 오류:", error);
-      });
-
-      // 획(Strokes) 실시간 구독 (단순 collection 쿼리 후 메모리 필터링/정렬)
-      window.state.unsubscribeStrokes = onSnapshot(getStrokesColRef(code), (snapshot) => {
-        if (!window.state.roomData) return;
-        const currentRound = window.state.roomData.round;
-        const strokes = [];
-        snapshot.forEach(docSnap => {
-          const d = docSnap.data();
-          if (d.round === currentRound && !d.deleted) {
-            strokes.push({ id: docSnap.id, ...d });
-          }
-        });
-        strokes.sort((a, b) => a.createdAt - b.createdAt);
-        window.state.remoteStrokes = strokes;
-
-        // 내가 출제자가 아닐 때만 원격 획으로 캔버스 다시 그리기
-        if (window.state.roomData.drawerId !== window.state.uid) {
-          redrawCanvas();
-        }
-      }, (error) => {
-        console.error("그림 동기화 오류:", error);
-      });
-
-      // 채팅/정답 로그 실시간 구독
-      window.state.unsubscribeChats = onSnapshot(getChatsColRef(code), (snapshot) => {
-        const messages = [];
-        snapshot.forEach(docSnap => {
-          messages.push({ id: docSnap.id, ...docSnap.data() });
-        });
-        messages.sort((a, b) => a.createdAt - b.createdAt);
-        renderChatMessages(messages.slice(-30));
-      }, (error) => {
-        console.error("채팅 동기화 오류:", error);
       });
     }
 
-    window.copyRoomCode = () => {
-      playSound('click');
-      const code = window.state.roomCode;
-      const tempInput = document.createElement('input');
-      tempInput.value = code;
-      document.body.appendChild(tempInput);
-      tempInput.select();
-      document.execCommand('copy');
-      document.body.removeChild(tempInput);
-
-      showDialog({
-        icon: '📋',
-        title: `방 번호 [${code}] 복사 완료!`,
-        message: '가족에게 카카오톡이나 메시지로 번호를 붙여넣어 알려주세요.',
-        buttons: [{ label: '좋아요!', primary: true }]
+    // Host가 모든 Guest에게 최신 상태 전송
+    function broadcastState() {
+      if (state.mode !== 'peer' || state.role !== 'host') return;
+      const payload = { type: 'SYNC_STATE', game: state.game };
+      state.connections.forEach(c => {
+        if (c.open) c.send(payload);
       });
-    };
+    }
 
-    window.confirmLeaveRoom = () => {
-      showDialog({
-        icon: '🚪',
-        title: '정말 방에서 나갈까요?',
-        message: '첫 화면으로 돌아갑니다.',
-        buttons: [
-          { label: '계속 놀기', primary: false },
-          { label: '나가기', primary: true, onClick: () => cleanupAndGoLobby() }
-        ]
-      });
-    };
-
-    async function cleanupAndGoLobby() {
-      if (window.state.timerInterval) clearInterval(window.state.timerInterval);
-      if (window.state.unsubscribeRoom) window.state.unsubscribeRoom();
-      if (window.state.unsubscribeStrokes) window.state.unsubscribeStrokes();
-      if (window.state.unsubscribeChats) window.state.unsubscribeChats();
-
-      if (!isOfflineDemoMode && window.state.roomCode && window.state.roomData) {
-        try {
-          const roomRef = getRoomDocRef(window.state.roomCode);
-          if (window.state.roomData.hostId === window.state.uid) {
-            await deleteDoc(roomRef);
-          } else {
-            const players = { ...(window.state.roomData.players || {}) };
-            delete players[window.state.uid];
-            await updateDoc(roomRef, { players });
-          }
-        } catch (e) {
-          // 정리 오류 무시
-        }
+    function broadcastEvent(eventObj) {
+      if (state.mode !== 'peer') return;
+      if (state.role === 'host') {
+        state.connections.forEach(c => { if (c.open) c.send(eventObj); });
+      } else if (state.hostConn && state.hostConn.open) {
+        state.hostConn.send(eventObj);
       }
+    }
 
-      window.state.roomCode = null;
-      window.state.roomData = null;
-      document.getElementById('celebration-modal').classList.add('hidden');
-      showView('lobby');
+    function broadcastChat(chatObj) {
+      appendChatBubble(chatObj);
+      broadcastEvent({ type: 'CHAT_MSG', chat: chatObj });
+    }
+
+    // Host 메시지 수신 처리
+    function handleHostReceivedMessage(conn, msg) {
+      if (msg.type === 'JOIN_PLAYER') {
+        conn.playerId = msg.player.id;
+        const exists = state.game.players.some(p => p.id === msg.player.id);
+        if (!exists) {
+          state.game.players.push(msg.player);
+        }
+        playSound('pop');
+        broadcastState();
+        renderWaitingView();
+        broadcastChat({ isSystem: true, text: `🎉 ${msg.player.avatar} ${msg.player.name}님이 입장했어요!` });
+      } else if (msg.type === 'STROKE_ADD') {
+        state.strokes.push(msg.stroke);
+        state.game.strokeCount = state.strokes.length;
+        redrawCanvas();
+        updateStrokeCounters();
+        // 다른 게스트가 있다면 전달
+        state.connections.forEach(c => {
+          if (c !== conn && c.open) c.send(msg);
+        });
+      } else if (msg.type === 'STROKE_UNDO') {
+        state.strokes.pop();
+        state.game.strokeCount = state.strokes.length;
+        redrawCanvas();
+        updateStrokeCounters();
+        state.connections.forEach(c => {
+          if (c !== conn && c.open) c.send(msg);
+        });
+      } else if (msg.type === 'STROKE_CLEAR') {
+        state.strokes = [];
+        state.game.strokeCount = 0;
+        redrawCanvas();
+        updateStrokeCounters();
+        state.connections.forEach(c => {
+          if (c !== conn && c.open) c.send(msg);
+        });
+      } else if (msg.type === 'REVEAL_CATCH') {
+        state.game.revealed = true;
+        broadcastState();
+        renderGameView();
+        broadcastChat({ isSystem: true, text: `✨ 비밀 그림이 공개되었어요! 정답을 맞혀보세요!` });
+      } else if (msg.type === 'GUESS_SUBMIT') {
+        processGuessOnHost(msg.playerId, msg.playerName, msg.avatar, msg.text);
+      } else if (msg.type === 'VERBAL_APPROVE') {
+        handleCorrectAnswerOnHost(msg.guesserId, msg.guesserName);
+      } else if (msg.type === 'SKIP_TURN') {
+        broadcastChat({ isSystem: true, text: `⏭️ 이번 문제는 패스! 정답은 [${state.game.currentWord}] 였습니다.` });
+        advanceTurnOnHost();
+      } else if (msg.type === 'NEXT_TURN') {
+        advanceTurnOnHost();
+      } else if (msg.type === 'CHANGE_WORD') {
+        assignNewWordOnHost();
+        broadcastState();
+        renderGameView();
+      } else if (msg.type === 'CHAT_MSG') {
+        appendChatBubble(msg.chat);
+        state.connections.forEach(c => {
+          if (c !== conn && c.open) c.send(msg);
+        });
+      }
+    }
+
+    // Guest 메시지 수신 처리
+    function handleGuestReceivedMessage(msg) {
+      if (msg.type === 'SYNC_STATE') {
+        const prevRound = state.game.round;
+        const prevStatus = state.game.status;
+        state.game = msg.game;
+
+        if (Array.isArray(msg.strokes)) {
+          state.strokes = msg.strokes;
+        } else if (prevRound !== state.game.round || (prevStatus !== 'playing' && state.game.status === 'playing')) {
+          state.strokes = [];
+        }
+
+        if (state.game.status === 'waiting') {
+          document.getElementById('celebration-modal').classList.add('hidden');
+          renderWaitingView();
+          switchView('waiting');
+        } else if (state.game.status === 'playing') {
+          document.getElementById('celebration-modal').classList.add('hidden');
+          if (document.getElementById('view-game').classList.contains('hidden')) {
+            switchView('game');
+          }
+          renderGameView();
+          redrawCanvas();
+        } else if (state.game.status === 'round_end') {
+          if (document.getElementById('view-game').classList.contains('hidden')) {
+            switchView('game');
+          }
+          renderGameView();
+          redrawCanvas();
+          openCelebrationModal();
+        }
+      } else if (msg.type === 'STROKE_ADD') {
+        state.strokes.push(msg.stroke);
+        state.game.strokeCount = state.strokes.length;
+        redrawCanvas();
+        updateStrokeCounters();
+      } else if (msg.type === 'STROKE_UNDO') {
+        state.strokes.pop();
+        state.game.strokeCount = state.strokes.length;
+        redrawCanvas();
+        updateStrokeCounters();
+      } else if (msg.type === 'STROKE_CLEAR') {
+        state.strokes = [];
+        state.game.strokeCount = 0;
+        redrawCanvas();
+        updateStrokeCounters();
+      } else if (msg.type === 'CHAT_MSG') {
+        appendChatBubble(msg.chat);
+      }
     }
 
     // ==========================================
-    // 3. 대기실 설정 및 게임 시작 로직
+    // 5. 한 기기로 둘이서 (로컬 2인용) 모드
     // ==========================================
-    function renderWaitingRoom() {
-      const data = window.state.roomData;
-      if (!data) return;
+    function startLocalSingleDeviceMode() {
+      playSound('pop');
+      cleanupPeer();
+      state.mode = 'local';
+      state.role = 'host';
+      state.roomCode = '로컬';
+      const p1Name = getMyDisplayName();
 
-      const isHost = data.hostId === window.state.uid;
-      document.getElementById('display-room-code').textContent = data.roomCode;
+      state.game = {
+        status: 'waiting',
+        settings: {
+          gameMode: 'relaxed',
+          category: 'all',
+          showChoices: true
+        },
+        players: [
+          { id: 'local_1', name: p1Name, avatar: state.avatar, score: 0, isHost: true },
+          { id: 'local_2', name: '함께하는 가족', avatar: '🐰', score: 0, isHost: false }
+        ],
+        round: 1,
+        drawerIndex: 0,
+        currentWord: '',
+        currentEmoji: '🎨',
+        choices: [],
+        revealed: true,
+        strokeCount: 0,
+        winnerInfo: null
+      };
 
-      const hostBadge = document.getElementById('waiting-host-badge');
+      document.getElementById('connection-badge-text').textContent = '한 기기 2인용 모드';
+      renderWaitingView();
+      switchView('waiting');
+    }
+
+    // ==========================================
+    // 6. 대기실 UI & 설정 변경
+    // ==========================================
+    function renderWaitingView() {
+      const isHost = state.role === 'host';
+      document.getElementById('display-room-code').textContent = state.roomCode;
+
+      const banner = document.getElementById('waiting-status-banner');
       const startBtn = document.getElementById('btn-start-game');
-      const guestMsg = document.getElementById('guest-waiting-msg');
+      const guestLabel = document.getElementById('guest-wait-label');
 
-      if (isHost) {
-        hostBadge.textContent = '👑 내가 방장이에요! 규칙을 정하고 시작해 주세요.';
+      if (state.mode === 'local') {
+        banner.textContent = '👨‍👧 한 기기로 번갈아 그리는 로컬 2인용 모드예요!';
         startBtn.classList.remove('hidden');
-        guestMsg.classList.add('hidden');
+        guestLabel.classList.add('hidden');
+      } else if (isHost) {
+        if (state.game.players.length >= 2) {
+          banner.textContent = '🎉 가족이 모두 모였어요! [게임 시작하기!]를 눌러주세요!';
+          banner.className = 'px-4 py-2.5 rounded-2xl bg-emerald-100 text-emerald-900 font-bold text-sm text-center';
+        } else {
+          banner.textContent = `📡 다른 태블릿에서 방 번호 [${state.roomCode}]를 입력하길 기다리고 있어요...`;
+          banner.className = 'px-4 py-2.5 rounded-2xl bg-orange-100 text-orange-900 font-bold text-sm text-center';
+        }
+        startBtn.classList.remove('hidden');
+        guestLabel.classList.add('hidden');
       } else {
-        hostBadge.textContent = '🎈 방장이 게임을 시작하기를 기다리고 있어요.';
+        banner.textContent = '🎈 방장과 연결되었어요! 곧 게임이 시작됩니다.';
+        banner.className = 'px-4 py-2.5 rounded-2xl bg-sky-100 text-sky-900 font-bold text-sm text-center';
         startBtn.classList.add('hidden');
-        guestMsg.classList.remove('hidden');
+        guestLabel.classList.remove('hidden');
       }
 
-      // 참여자 목록
-      const players = Object.values(data.players || {}).sort((a, b) => a.joinedAt - b.joinedAt);
-      document.getElementById('player-count-badge').textContent = `${players.length}명`;
-      document.getElementById('waiting-players-list').innerHTML = players.map(p => `
-        <div class="flex items-center justify-between p-3 rounded-2xl bg-amber-50/70 border-2 border-amber-200">
+      document.getElementById('player-count-badge').textContent = `${state.game.players.length}명`;
+      document.getElementById('waiting-players-list').innerHTML = state.game.players.map(p => `
+        <div class="flex items-center justify-between p-3 rounded-2xl bg-amber-50/80 border-2 border-amber-200">
           <div class="flex items-center gap-2.5">
             <span class="text-3xl">${p.avatar}</span>
-            <div>
-              <div class="font-jua text-lg text-amber-950 flex items-center gap-1.5">
-                <span>${escapeHtml(p.name)}</span>
-                ${p.uid === data.hostId ? '<span class="text-xs px-2 py-0.5 rounded-full bg-orange-200 text-orange-900">방장</span>' : ''}
-                ${p.uid === window.state.uid ? '<span class="text-xs px-2 py-0.5 rounded-full bg-sky-200 text-sky-900">나</span>' : ''}
-              </div>
-            </div>
+            <span class="font-jua text-lg text-amber-950">${escapeHtml(p.name)}</span>
+            ${p.isHost ? '<span class="text-xs px-2 py-0.5 rounded-full bg-orange-200 text-orange-900 font-bold">방장</span>' : ''}
           </div>
           <span class="text-sm font-bold text-emerald-600">준비 완료!</span>
         </div>
       `).join('');
 
-      // 설정 버튼 활성화 스타일 동기화
-      const settings = data.settings;
+      const settings = state.game.settings;
       document.querySelectorAll('.setting-btn').forEach(btn => {
         const key = btn.dataset.setting;
         const val = btn.dataset.value;
         const active = String(settings[key]) === String(val);
         if (active) {
-          btn.classList.add('border-amber-400', 'bg-amber-100/80', 'shadow-xs');
+          btn.classList.add('border-amber-400', 'bg-amber-100/90', 'shadow-xs');
           btn.classList.remove('border-stone-200', 'bg-white');
         } else {
-          btn.classList.remove('border-amber-400', 'bg-amber-100/80', 'shadow-xs');
+          btn.classList.remove('border-amber-400', 'bg-amber-100/90', 'shadow-xs');
           btn.classList.add('border-stone-200', 'bg-white');
         }
         btn.disabled = !isHost;
-        btn.style.opacity = isHost ? '1' : '0.85';
       });
 
-      const choicesBtn = document.getElementById('toggle-choices-btn');
+      const choicesBtn = document.getElementById('btn-toggle-choices');
       choicesBtn.disabled = !isHost;
       if (settings.showChoices) {
         choicesBtn.textContent = '켜짐 ON';
@@ -1251,33 +1259,63 @@
       }
     }
 
-    window.updateRoomSetting = async (key, value) => {
-      const data = window.state.roomData;
-      if (!data || data.hostId !== window.state.uid) return;
+    function changeSetting(key, val) {
+      if (state.role !== 'host') return;
       playSound('click');
+      state.game.settings[key] = val;
+      renderWaitingView();
+      broadcastState();
+    }
 
-      const newSettings = { ...data.settings, [key]: value };
-      if (isOfflineDemoMode) {
-        window.state.roomData.settings = newSettings;
-        renderWaitingRoom();
-        return;
-      }
-      await updateDoc(getRoomDocRef(data.roomCode), { settings: newSettings });
-    };
+    function toggleChoicesOption() {
+      if (state.role !== 'host') return;
+      changeSetting('showChoices', !state.game.settings.showChoices);
+    }
 
-    window.toggleChoicesSetting = async () => {
-      const data = window.state.roomData;
-      if (!data || data.hostId !== window.state.uid) return;
-      await updateRoomSetting('showChoices', !data.settings.showChoices);
-    };
+    function copyRoomCode() {
+      playSound('click');
+      const code = state.roomCode;
+      const input = document.createElement('input');
+      input.value = code;
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand('copy');
+      document.body.removeChild(input);
 
-    // 제시어 및 4지선다 보기 생성기
-    function pickWordAndChoices(difficulty) {
-      if (difficulty === 'custom') {
-        return { word: '직접입력대기', emoji: '✍️', choices: [] };
-      }
+      showDialog({
+        icon: '📋',
+        title: `방 번호 [${code}] 복사 완료!`,
+        msg: '다른 태블릿에서 [방 입장하기]에 이 번호 4자리를 입력해 주세요.',
+        buttons: [{ label: '좋아요!', primary: true }]
+      });
+    }
+
+    function confirmLeave() {
+      showDialog({
+        icon: '🚪',
+        title: '첫 화면으로 나갈까요?',
+        msg: '현재 진행 중인 방 연결이 종료됩니다.',
+        buttons: [
+          { label: '계속 놀기', primary: false },
+          { label: '나가기', primary: true, onClick: resetToLobby }
+        ]
+      });
+    }
+
+    function resetToLobby() {
+      cleanupPeer();
+      state.strokes = [];
+      document.getElementById('celebration-modal').classList.add('hidden');
+      document.getElementById('chat-log').innerHTML = '';
+      switchView('lobby');
+    }
+
+    // ==========================================
+    // 7. 게임 라운드 진행 & 제시어 출제
+    // ==========================================
+    function generateWordAndChoices(category) {
       let pool = [];
-      if (difficulty === 'all' || !WORD_BANK[difficulty]) {
+      if (category === 'all' || !WORD_BANK[category]) {
         pool = [
           ...WORD_BANK.character,
           ...WORD_BANK.animal,
@@ -1286,285 +1324,201 @@
           ...WORD_BANK.vehicle
         ];
       } else {
-        pool = WORD_BANK[difficulty];
+        pool = WORD_BANK[category];
       }
       const shuffled = [...pool].sort(() => Math.random() - 0.5);
       const target = shuffled[0];
-      const distractors = shuffled.slice(1, 4);
-      const choices = [target, ...distractors].sort(() => Math.random() - 0.5);
-      return {
-        word: target.word,
-        emoji: target.emoji,
-        choices
-      };
+      const decoys = shuffled.slice(1, 4);
+      const choices = [target, ...decoys].sort(() => Math.random() - 0.5);
+      return { word: target.word, emoji: target.emoji, choices };
     }
 
-    window.startGame = async () => {
-      const data = window.state.roomData;
-      if (!data || data.hostId !== window.state.uid) return;
+    function assignNewWordOnHost() {
+      const { word, emoji, choices } = generateWordAndChoices(state.game.settings.category);
+      state.game.currentWord = word;
+      state.game.currentEmoji = emoji;
+      state.game.choices = choices;
+    }
+
+    function hostStartGame() {
+      if (state.role !== 'host') return;
       playSound('pop');
 
-      const players = Object.values(data.players || {}).sort((a, b) => a.joinedAt - b.joinedAt);
-      const firstDrawer = players[0]?.uid || window.state.uid;
-      const { word, emoji, choices } = pickWordAndChoices(data.settings.difficulty);
+      state.game.status = 'playing';
+      state.game.round = 1;
+      state.game.drawerIndex = 0;
+      state.game.revealed = state.game.settings.gameMode === 'relaxed';
+      state.game.strokeCount = 0;
+      state.game.winnerInfo = null;
+      state.strokes = [];
+      assignNewWordOnHost();
 
-      const updates = {
-        status: 'playing',
-        round: 1,
-        drawerId: firstDrawer,
-        currentWord: word,
-        currentEmoji: emoji,
-        choices,
-        revealed: data.settings.gameMode === 'relaxed',
-        strokeCount: 0,
-        roundStartedAt: Date.now(),
-        winnerInfo: null,
-        clearSignal: Date.now()
-      };
+      broadcastState();
+      switchView('game');
+      renderGameView();
+      redrawCanvas();
 
-      if (isOfflineDemoMode) {
-        Object.assign(window.state.roomData, updates);
-        window.state.localStrokes = [];
-        window.state.remoteStrokes = [];
-        showView('game');
-        renderGameScreen();
-        return;
-      }
+      const drawer = state.game.players[0];
+      broadcastChat({ isSystem: true, text: `🎨 게임 시작! 첫 번째 화가는 [${drawer.name}]님이에요!` });
+    }
 
-      await updateDoc(getRoomDocRef(data.roomCode), updates);
-      await addSystemChat(`🎨 게임이 시작되었어요! 첫 번째 화가는 [${data.players[firstDrawer]?.name}]님입니다!`);
-    };
+    function isMyTurnToDraw() {
+      if (state.mode === 'local') return true;
+      const drawer = state.game.players[state.game.drawerIndex];
+      return drawer && drawer.id === state.myId;
+    }
 
-    // ==========================================
-    // 4. 게임 화면 렌더링 및 타이머
-    // ==========================================
-    function renderGameScreen() {
-      const data = window.state.roomData;
-      if (!data) return;
+    function renderGameView() {
+      const g = state.game;
+      const amIDrawer = isMyTurnToDraw();
+      const currentDrawer = g.players[g.drawerIndex] || g.players[0];
 
-      const isDrawer = data.drawerId === window.state.uid;
-      const players = Object.values(data.players || {}).sort((a, b) => a.joinedAt - b.joinedAt);
-      const drawerPlayer = data.players[data.drawerId] || { name: '화가', avatar: '🎨' };
+      document.getElementById('room-pill').textContent = state.mode === 'local' ? '한 기기 모드' : `방 #${state.roomCode}`;
+      updateStrokeCounters();
 
-      // 1) 상단 점수판
-      document.getElementById('game-scoreboard').innerHTML = players.map(p => {
-        const isCurrentDrawer = p.uid === data.drawerId;
+      // 점수판
+      document.getElementById('scoreboard-container').innerHTML = g.players.map((p, idx) => {
+        const drawingNow = idx === g.drawerIndex;
         return `
-          <div class="px-3 py-1.5 rounded-2xl border-2 flex items-center gap-2 ${isCurrentDrawer ? 'bg-orange-100 border-orange-400 shadow-xs' : 'bg-white border-stone-200'}">
+          <div class="px-3 py-1.5 rounded-2xl border-2 flex items-center gap-1.5 ${drawingNow ? 'bg-orange-100 border-orange-400' : 'bg-white border-stone-200'}">
             <span class="text-xl">${p.avatar}</span>
             <span class="font-jua text-sm sm:text-base text-stone-800">${escapeHtml(p.name)}</span>
-            ${isCurrentDrawer ? '<span class="text-xs px-1.5 py-0.5 rounded-md bg-orange-500 text-white font-bold">그리는 중</span>' : ''}
-            <span class="font-jua text-sm text-amber-600">⭐${p.score || 0}</span>
+            ${drawingNow ? '<span class="text-xs px-1.5 py-0.5 rounded-md bg-orange-500 text-white font-bold">화가</span>' : ''}
+            <span class="font-jua text-sm text-amber-600">⭐${p.score}</span>
           </div>
         `;
       }).join('');
 
-      // 2) 획수 카운터
-      const displayStrokes = isDrawer ? window.state.localStrokes.length : (data.strokeCount || 0);
-      document.getElementById('stroke-count').textContent = displayStrokes;
-      document.getElementById('blind-stroke-count').textContent = displayStrokes;
-
-      // 3) 제시어 배너
-      const promptBanner = document.getElementById('prompt-banner');
-      if (isDrawer) {
-        if (data.settings.difficulty === 'custom' && data.currentWord === '직접입력대기') {
-          promptBanner.innerHTML = `
-            <div class="flex items-center gap-2">
-              <span class="text-2xl">✍️</span>
-              <span class="font-jua text-lg sm:text-xl text-purple-900">오른쪽에서 그릴 단어를 먼저 입력해 주세요!</span>
-            </div>
-          `;
-        } else {
-          promptBanner.innerHTML = `
-            <div class="flex items-center gap-2.5">
-              <span class="text-3xl">${data.currentEmoji || '🎨'}</span>
-              <div>
-                <span class="block text-xs font-bold text-amber-800">내가 그릴 비밀 제시어</span>
-                <span class="font-jua text-2xl sm:text-3xl text-orange-700">${escapeHtml(data.currentWord)}</span>
-              </div>
-            </div>
-            ${data.settings.difficulty !== 'custom' ? `
-              <button onclick="changePromptWord()" class="px-3 py-1.5 rounded-xl bg-white border border-amber-400 font-jua text-xs sm:text-sm text-amber-900 hover:bg-amber-50">
-                🔄 단어 바꾸기
-              </button>
-            ` : ''}
-          `;
-        }
-      } else {
-        promptBanner.innerHTML = `
+      // 상단 제시어 배너
+      const banner = document.getElementById('prompt-banner');
+      if (amIDrawer) {
+        banner.innerHTML = `
           <div class="flex items-center gap-2.5">
-            <span class="text-2xl">${drawerPlayer.avatar}</span>
+            <span class="text-3xl">${g.currentEmoji}</span>
             <div>
-              <span class="block text-xs font-bold text-amber-800">${escapeHtml(drawerPlayer.name)}님이 열심히 그리고 있어요!</span>
-              <span class="font-jua text-lg sm:text-xl text-amber-950">무슨 그림인지 맞혀보세요! 🤔</span>
+              <span class="block text-xs font-bold text-amber-800">${escapeHtml(currentDrawer.name)}님이 그릴 비밀 제시어</span>
+              <span class="font-jua text-2xl sm:text-3xl text-orange-700">${escapeHtml(g.currentWord)}</span>
+            </div>
+          </div>
+          <button onclick="requestChangeWord()" class="px-3 py-1.5 rounded-xl bg-white border border-amber-400 font-jua text-xs sm:text-sm text-amber-950 hover:bg-amber-50">
+            🔄 단어 바꾸기
+          </button>
+        `;
+      } else {
+        banner.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <span class="text-2xl">${currentDrawer.avatar}</span>
+            <div>
+              <span class="block text-xs font-bold text-amber-800">${escapeHtml(currentDrawer.name)}님이 그림을 그리고 있어요!</span>
+              <span class="font-jua text-lg sm:text-xl text-amber-950">무엇을 그리는 걸까요? 🤔</span>
             </div>
           </div>
         `;
       }
 
-      // 4) 캐치스케치 제한 모드 가림막 처리
-      const blindOverlay = document.getElementById('catch-blind-overlay');
-      if (!isDrawer && data.settings.gameMode === 'catch' && !data.revealed && data.status === 'playing') {
-        blindOverlay.classList.remove('hidden');
+      // 캐치스케치 가림막
+      const blindCover = document.getElementById('catch-blind-cover');
+      if (!amIDrawer && g.settings.gameMode === 'catch' && !g.revealed && g.status === 'playing') {
+        blindCover.classList.remove('hidden');
       } else {
-        blindOverlay.classList.add('hidden');
+        blindCover.classList.add('hidden');
       }
 
-      // 5) 도구 및 패널 표시 분기
-      const drawingTools = document.getElementById('drawing-tools');
-      const guesserFooter = document.getElementById('guesser-tools-footer');
+      // 도구 & 보기 패널 분기
+      const drawerTools = document.getElementById('drawer-tools');
+      const guesserFooter = document.getElementById('guesser-footer');
       const revealBtn = document.getElementById('btn-reveal-catch');
-      const choicesPanel = document.getElementById('kids-choices-panel');
-      const customWordPanel = document.getElementById('custom-word-panel');
-      const drawerControlPanel = document.getElementById('drawer-control-panel');
+      const choicesBox = document.getElementById('guesser-choices-box');
+      const drawerActionBox = document.getElementById('drawer-action-box');
 
-      if (isDrawer) {
-        drawingTools.classList.remove('hidden');
+      if (state.mode === 'local') {
+        // 한 기기 모드: 그리기 도구와 4지선다 보기를 함께 표시
+        drawerTools.classList.remove('hidden');
         guesserFooter.classList.add('hidden');
-        choicesPanel.classList.add('hidden');
-        drawerControlPanel.classList.remove('hidden');
+        revealBtn.classList.add('hidden');
+        drawerActionBox.classList.remove('hidden');
+        renderChoicesButtons(true);
+      } else if (amIDrawer) {
+        drawerTools.classList.remove('hidden');
+        guesserFooter.classList.add('hidden');
+        choicesBox.classList.add('hidden');
+        drawerActionBox.classList.remove('hidden');
 
-        if (data.settings.difficulty === 'custom') {
-          customWordPanel.classList.remove('hidden');
-        } else {
-          customWordPanel.classList.add('hidden');
-        }
-
-        if (data.settings.gameMode === 'catch' && !data.revealed) {
+        if (g.settings.gameMode === 'catch' && !g.revealed) {
           revealBtn.classList.remove('hidden');
         } else {
           revealBtn.classList.add('hidden');
         }
       } else {
-        drawingTools.classList.add('hidden');
+        drawerTools.classList.add('hidden');
         guesserFooter.classList.remove('hidden');
-        customWordPanel.classList.add('hidden');
-        drawerControlPanel.classList.add('hidden');
+        drawerActionBox.classList.add('hidden');
 
-        // 4지선다 보기 패널 (옵션이 켜져 있고, 보기가 있을 때)
-        if (data.settings.showChoices && Array.isArray(data.choices) && data.choices.length > 0 && data.currentWord !== '직접입력대기') {
-          choicesPanel.classList.remove('hidden');
-          const canGuess = data.settings.gameMode === 'relaxed' || data.revealed;
-          document.getElementById('choices-grid').innerHTML = data.choices.map(ch => `
-            <button type="button" ${canGuess ? '' : 'disabled'} onclick="submitChoiceGuess('${escapeHtml(ch.word)}')"
-              class="p-3 rounded-2xl border-2 transition-all flex flex-col items-center justify-center gap-1 ${canGuess ? 'btn-bouncy bg-white border-amber-300 hover:bg-amber-50 hover:border-amber-500 shadow-xs' : 'bg-stone-100 border-stone-200 opacity-50 cursor-not-allowed'}">
-              <span class="text-3xl">${ch.emoji}</span>
-              <span class="font-jua text-lg text-stone-800">${escapeHtml(ch.word)}</span>
-            </button>
-          `).join('');
-        } else {
-          choicesPanel.classList.add('hidden');
-        }
+        const canTap = g.settings.gameMode === 'relaxed' || g.revealed;
+        renderChoicesButtons(canTap);
       }
-
-      // 6) 타이머 업데이트
-      setupTimer(data);
     }
 
-    function setupTimer(data) {
-      if (window.state.timerInterval) clearInterval(window.state.timerInterval);
-      const timerDisplay = document.getElementById('timer-display');
-      const limit = Number(data.settings.timeLimit || 0);
-
-      if (limit === 0) {
-        timerDisplay.textContent = '여유 모드 🐢';
+    function renderChoicesButtons(enabled) {
+      const g = state.game;
+      const choicesBox = document.getElementById('guesser-choices-box');
+      if (!g.settings.showChoices || !Array.isArray(g.choices) || g.choices.length === 0) {
+        choicesBox.classList.add('hidden');
         return;
       }
-
-      const updateTick = () => {
-        if (!window.state.roomData || window.state.roomData.status !== 'playing') {
-          clearInterval(window.state.timerInterval);
-          return;
-        }
-        const elapsed = Math.floor((Date.now() - data.roundStartedAt) / 1000);
-        const remain = Math.max(0, limit - elapsed);
-        timerDisplay.textContent = `${remain}초`;
-
-        if (remain === 0 && data.drawerId === window.state.uid) {
-          clearInterval(window.state.timerInterval);
-          handleTimeUp();
-        }
-      };
-
-      updateTick();
-      window.state.timerInterval = setInterval(updateTick, 1000);
+      choicesBox.classList.remove('hidden');
+      document.getElementById('choices-grid').innerHTML = g.choices.map(ch => `
+        <button type="button" ${enabled ? '' : 'disabled'} onclick="submitAnswerGuess('${escapeHtml(ch.word)}')"
+          class="p-3 rounded-2xl border-2 transition-all flex flex-col items-center justify-center gap-1 ${enabled ? 'btn-bouncy bg-white border-amber-300 hover:bg-amber-50 hover:border-amber-500 shadow-2xs' : 'bg-stone-100 border-stone-200 opacity-50 cursor-not-allowed'}">
+          <span class="text-3xl">${ch.emoji}</span>
+          <span class="font-jua text-lg text-stone-800">${escapeHtml(ch.word)}</span>
+        </button>
+      `).join('');
     }
 
-    async function handleTimeUp() {
-      const data = window.state.roomData;
-      if (!data || data.status !== 'playing') return;
-      await addSystemChat(`⏰ 시간이 다 되었어요! 정답은 [${data.currentWord}] 였습니다!`);
-      await nextRound();
+    function updateStrokeCounters() {
+      const count = state.strokes.length;
+      document.getElementById('stroke-count-label').textContent = count;
+      document.getElementById('blind-stroke-label').textContent = count;
     }
 
-    window.changePromptWord = async () => {
-      const data = window.state.roomData;
-      if (!data || data.drawerId !== window.state.uid) return;
+    function requestChangeWord() {
       playSound('click');
-      const { word, emoji, choices } = pickWordAndChoices(data.settings.difficulty);
-      if (isOfflineDemoMode) {
-        Object.assign(window.state.roomData, { currentWord: word, currentEmoji: emoji, choices });
-        renderGameScreen();
-        return;
+      if (state.role === 'host') {
+        assignNewWordOnHost();
+        broadcastState();
+        renderGameView();
+      } else {
+        broadcastEvent({ type: 'CHANGE_WORD' });
       }
-      await updateDoc(getRoomDocRef(data.roomCode), {
-        currentWord: word,
-        currentEmoji: emoji,
-        choices
-      });
-    };
+    }
 
-    window.setCustomWord = async () => {
-      const data = window.state.roomData;
-      if (!data || data.drawerId !== window.state.uid) return;
-      const val = document.getElementById('input-custom-word').value.trim();
-      if (!val) return;
+    function revealCatchToGuesser() {
       playSound('pop');
-      document.getElementById('input-custom-word').value = '';
-
-      if (isOfflineDemoMode) {
-        window.state.roomData.currentWord = val;
-        window.state.roomData.currentEmoji = '🎨';
-        renderGameScreen();
-        return;
+      if (state.role === 'host') {
+        state.game.revealed = true;
+        broadcastState();
+        renderGameView();
+        broadcastChat({ isSystem: true, text: `✨ 그림이 공개되었어요! (총 ${state.strokes.length}획) 정답을 맞혀보세요!` });
+      } else {
+        state.game.revealed = true;
+        renderGameView();
+        broadcastEvent({ type: 'REVEAL_CATCH' });
       }
-      await updateDoc(getRoomDocRef(data.roomCode), {
-        currentWord: val,
-        currentEmoji: '🎨',
-        choices: []
-      });
-    };
-
-    window.revealCatchDrawing = async () => {
-      const data = window.state.roomData;
-      if (!data || data.drawerId !== window.state.uid) return;
-      playSound('pop');
-
-      if (isOfflineDemoMode) {
-        window.state.roomData.revealed = true;
-        renderGameScreen();
-        return;
-      }
-      await updateDoc(getRoomDocRef(data.roomCode), {
-        revealed: true,
-        strokeCount: window.state.localStrokes.length
-      });
-      await addSystemChat(`✨ 그림이 공개되었어요! (총 ${window.state.localStrokes.length}획 사용) 정답을 맞혀보세요!`);
-    };
+    }
 
     // ==========================================
-    // 5. HTML5 Canvas 드로잉 & 획수 동기화
+    // 8. HTML5 Canvas 드로잉 & 실시간 획 전송
     // ==========================================
-    const canvas = document.getElementById('drawing-canvas');
+    const canvas = document.getElementById('sketch-canvas');
     const ctx = canvas.getContext('2d');
 
     function resizeCanvas() {
       const wrapper = document.getElementById('canvas-wrapper');
       if (!wrapper) return;
       const rect = wrapper.getBoundingClientRect();
-      if (rect.width === 0 || rect.height === 0) return;
+      if (rect.width === 0) return;
 
-      // 논리 좌표계를 800x600으로 고정하여 기기 간 해상도 차이 없이 완벽히 동일한 비율 유지
       canvas.width = 800;
       canvas.height = 600;
       redrawCanvas();
@@ -1572,104 +1526,84 @@
 
     window.addEventListener('resize', resizeCanvas);
 
-    function getCanvasCoords(e) {
+    function getCanvasPoint(e) {
       const rect = canvas.getBoundingClientRect();
       const clientX = e.touches ? e.touches[0].clientX : e.clientX;
       const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-      const scaleX = canvas.width / rect.width;
-      const scaleY = canvas.height / rect.height;
       return {
-        x: Math.round((clientX - rect.left) * scaleX),
-        y: Math.round((clientY - rect.top) * scaleY)
+        x: Math.round((clientX - rect.left) * (canvas.width / rect.width)),
+        y: Math.round((clientY - rect.top) * (canvas.height / rect.height))
       };
     }
 
-    function setupCanvasEvents() {
-      const startDraw = (e) => {
-        if (!window.state.roomData || window.state.roomData.drawerId !== window.state.uid) return;
-        if (window.state.roomData.status !== 'playing') return;
+    function initCanvasListeners() {
+      const onStart = (e) => {
+        if (state.game.status !== 'playing' || !isMyTurnToDraw()) return;
         e.preventDefault();
-        window.state.isDrawing = true;
-        const pt = getCanvasCoords(e);
-        window.state.currentStrokePoints = [pt];
+        state.isDrawing = true;
+        const pt = getCanvasPoint(e);
+        state.currentStroke = {
+          color: state.isEraser ? '#FFFFFF' : state.brushColor,
+          size: state.isEraser ? state.brushSize * 2.2 : state.brushSize,
+          points: [pt]
+        };
         redrawCanvas();
       };
 
-      const moveDraw = (e) => {
-        if (!window.state.isDrawing) return;
+      const onMove = (e) => {
+        if (!state.isDrawing || !state.currentStroke) return;
         e.preventDefault();
-        const pt = getCanvasCoords(e);
-        const pts = window.state.currentStrokePoints;
+        const pt = getCanvasPoint(e);
+        const pts = state.currentStroke.points;
         const last = pts[pts.length - 1];
-        // 너무 촘촘한 포인트 필터링으로 Firestore 용량 절약 및 부드러운 곡선 유지
         if (!last || Math.hypot(pt.x - last.x, pt.y - last.y) >= 3) {
           pts.push(pt);
           redrawCanvas();
         }
       };
 
-      const endDraw = async (e) => {
-        if (!window.state.isDrawing) return;
+      const onEnd = (e) => {
+        if (!state.isDrawing || !state.currentStroke) return;
         if (e) e.preventDefault();
-        window.state.isDrawing = false;
+        state.isDrawing = false;
 
-        const pts = window.state.currentStrokePoints;
-        if (pts.length === 0) return;
+        const stroke = state.currentStroke;
+        state.currentStroke = null;
 
-        // 점 하나만 찍은 경우(가나디 눈 그리기 등!)도 선명히 보이도록 포인트 보강
-        if (pts.length === 1) {
-          pts.push({ x: pts[0].x + 1, y: pts[0].y + 1 });
+        // 점 하나만 찍은 경우(가나디 콩알 눈 등)도 선명히 보이게 처리
+        if (stroke.points.length === 1) {
+          stroke.points.push({ x: stroke.points[0].x + 1, y: stroke.points[0].y + 1 });
         }
 
-        const strokeObj = {
-          round: window.state.roomData.round,
-          color: window.state.isEraser ? '#FFFFFF' : window.state.brushColor,
-          size: window.state.isEraser ? window.state.brushSize * 2.2 : window.state.brushSize,
-          points: pts,
-          createdAt: Date.now(),
-          deleted: false
-        };
-
-        window.state.currentStrokePoints = [];
-        window.state.localStrokes.push(strokeObj);
+        state.strokes.push(stroke);
+        state.game.strokeCount = state.strokes.length;
         redrawCanvas();
+        updateStrokeCounters();
 
-        const strokeNum = window.state.localStrokes.length;
-        document.getElementById('stroke-count').textContent = strokeNum;
-
-        if (!isOfflineDemoMode && window.state.roomCode) {
-          try {
-            const docRef = await addDoc(getStrokesColRef(window.state.roomCode), strokeObj);
-            strokeObj.id = docRef.id;
-            await updateDoc(getRoomDocRef(window.state.roomCode), { strokeCount: strokeNum });
-          } catch (err) {
-            console.error("획 저장 오류:", err);
-          }
-        }
+        // 상대 태블릿으로 실시간 전송
+        broadcastEvent({ type: 'STROKE_ADD', stroke });
       };
 
-      canvas.addEventListener('mousedown', startDraw);
-      canvas.addEventListener('mousemove', moveDraw);
-      window.addEventListener('mouseup', endDraw);
+      canvas.addEventListener('mousedown', onStart);
+      canvas.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onEnd);
 
-      canvas.addEventListener('touchstart', startDraw, { passive: false });
-      canvas.addEventListener('touchmove', moveDraw, { passive: false });
-      window.addEventListener('touchend', endDraw, { passive: false });
+      canvas.addEventListener('touchstart', onStart, { passive: false });
+      canvas.addEventListener('touchmove', onMove, { passive: false });
+      window.addEventListener('touchend', onEnd, { passive: false });
     }
 
-    function drawSingleStroke(stroke) {
+    function paintStroke(stroke) {
       if (!stroke || !stroke.points || stroke.points.length === 0) return;
       ctx.save();
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.strokeStyle = stroke.color;
       ctx.lineWidth = stroke.size;
-
       ctx.beginPath();
-      const pts = stroke.points;
-      ctx.moveTo(pts[0].x, pts[0].y);
-      for (let i = 1; i < pts.length; i++) {
-        ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.moveTo(stroke.points[0].x, stroke.points[0].y);
+      for (let i = 1; i < stroke.points.length; i++) {
+        ctx.lineTo(stroke.points[i].x, stroke.points[i].y);
       }
       ctx.stroke();
       ctx.restore();
@@ -1678,316 +1612,231 @@
     function redrawCanvas() {
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
+      state.strokes.forEach(s => paintStroke(s));
+      if (state.isDrawing && state.currentStroke) {
+        paintStroke(state.currentStroke);
+      }
+    }
 
-      const isDrawer = window.state.roomData && window.state.roomData.drawerId === window.state.uid;
-      const strokesToRender = isDrawer ? window.state.localStrokes : window.state.remoteStrokes;
+    function undoStroke() {
+      if (!isMyTurnToDraw() || state.strokes.length === 0) return;
+      playSound('click');
+      state.strokes.pop();
+      state.game.strokeCount = state.strokes.length;
+      redrawCanvas();
+      updateStrokeCounters();
+      broadcastEvent({ type: 'STROKE_UNDO' });
+    }
 
-      strokesToRender.forEach(s => drawSingleStroke(s));
+    function clearCanvasAll() {
+      if (!isMyTurnToDraw()) return;
+      playSound('click');
+      state.strokes = [];
+      state.game.strokeCount = 0;
+      redrawCanvas();
+      updateStrokeCounters();
+      broadcastEvent({ type: 'STROKE_CLEAR' });
+    }
 
-      // 현재 긋고 있는 중인 선 렌더링
-      if (window.state.isDrawing && window.state.currentStrokePoints.length > 0) {
-        drawSingleStroke({
-          color: window.state.isEraser ? '#FFFFFF' : window.state.brushColor,
-          size: window.state.isEraser ? window.state.brushSize * 2.2 : window.state.brushSize,
-          points: window.state.currentStrokePoints
+    function downloadSketchPNG() {
+      playSound('pop');
+      const word = state.game.currentWord || '그림';
+      const out = document.createElement('canvas');
+      out.width = canvas.width;
+      out.height = canvas.height + 50;
+      const oCtx = out.getContext('2d');
+
+      oCtx.fillStyle = '#FFFDF7';
+      oCtx.fillRect(0, 0, out.width, out.height);
+      oCtx.drawImage(canvas, 0, 0);
+
+      oCtx.fillStyle = '#4E342E';
+      oCtx.font = 'bold 22px sans-serif';
+      oCtx.fillText(`🎨 캐치스케치 작품: ${word}`, 24, canvas.height + 33);
+
+      const link = document.createElement('a');
+      link.download = `캐치스케치_${word}_${Date.now()}.png`;
+      link.href = out.toDataURL('image/png');
+      link.click();
+    }
+
+    // ==========================================
+    // 9. 정답 판정, 채팅 & 칭찬 폭죽 보상
+    // ==========================================
+    function submitAnswerGuess(wordText) {
+      handleGuessInput(wordText);
+    }
+
+    function handleChatSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('input-chat');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      handleGuessInput(text);
+    }
+
+    function handleGuessInput(text) {
+      if (state.role === 'host') {
+        processGuessOnHost(state.myId, state.nickname, state.avatar, text);
+      } else {
+        broadcastEvent({
+          type: 'GUESS_SUBMIT',
+          playerId: state.myId,
+          playerName: state.nickname,
+          avatar: state.avatar,
+          text
         });
       }
     }
 
-    window.undoLastStroke = async () => {
-      const data = window.state.roomData;
-      if (!data || data.drawerId !== window.state.uid) return;
-      if (window.state.localStrokes.length === 0) return;
+    function processGuessOnHost(playerId, playerName, avatar, text) {
+      const g = state.game;
+      const drawer = g.players[g.drawerIndex];
+      const isDrawer = state.mode === 'peer' && drawer && drawer.id === playerId;
 
-      playSound('click');
-      const removed = window.state.localStrokes.pop();
-      redrawCanvas();
-      const strokeNum = window.state.localStrokes.length;
-      document.getElementById('stroke-count').textContent = strokeNum;
-
-      if (!isOfflineDemoMode && window.state.roomCode) {
-        try {
-          if (removed && removed.id) {
-            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', `catch_sketch_strokes_${window.state.roomCode}`, removed.id), {
-              deleted: true
-            });
-          }
-          await updateDoc(getRoomDocRef(window.state.roomCode), { strokeCount: strokeNum });
-        } catch (err) {
-          console.error("되돌리기 동기화 오류:", err);
-        }
-      }
-    };
-
-    window.clearCanvasAction = async () => {
-      const data = window.state.roomData;
-      if (!data || data.drawerId !== window.state.uid) return;
-      playSound('click');
-
-      window.state.localStrokes = [];
-      redrawCanvas();
-      document.getElementById('stroke-count').textContent = 0;
-
-      if (!isOfflineDemoMode && window.state.roomCode) {
-        try {
-          await updateDoc(getRoomDocRef(window.state.roomCode), {
-            strokeCount: 0,
-            clearSignal: Date.now()
-          });
-        } catch (err) {
-          console.error("전체 지우기 오류:", err);
-        }
-      }
-    };
-
-    // 그린 그림 PNG 파일로 저장하기
-    window.saveDrawingPNG = () => {
-      playSound('pop');
-      const word = window.state.roomData?.currentWord || '그림';
-      // 워터마크 살짝 추가한 임시 캔버스로 저장
-      const exportCanvas = document.createElement('canvas');
-      exportCanvas.width = canvas.width;
-      exportCanvas.height = canvas.height + 50;
-      const eCtx = exportCanvas.getContext('2d');
-
-      eCtx.fillStyle = '#FDF8EE';
-      eCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
-      eCtx.drawImage(canvas, 0, 0);
-
-      eCtx.fillStyle = '#5D4037';
-      eCtx.font = 'bold 22px sans-serif';
-      eCtx.fillText(`🎨 캐치스케치 작품: ${word}`, 24, canvas.height + 33);
-
-      const link = document.createElement('a');
-      link.download = `캐치스케치_${word}_${Date.now()}.png`;
-      link.href = exportCanvas.toDataURL('image/png');
-      link.click();
-    };
-
-    // ==========================================
-    // 6. 정답 판정, 채팅 및 칭찬 보상 연출
-    // ==========================================
-    window.submitChoiceGuess = async (chosenWord) => {
-      await checkAndHandleGuess(chosenWord);
-    };
-
-    window.submitGuessText = async (e) => {
-      e.preventDefault();
-      const input = document.getElementById('input-guess');
-      const text = input.value.trim();
-      if (!text) return;
-      input.value = '';
-      await checkAndHandleGuess(text);
-    };
-
-    async function checkAndHandleGuess(text) {
-      const data = window.state.roomData;
-      if (!data) return;
-
-      const isDrawer = data.drawerId === window.state.uid;
-      const targetWord = (data.currentWord || '').trim();
-
-      // 출제자가 아닌 사람이 정확한 정답을 입력/선택했을 때
-      if (!isDrawer && data.status === 'playing' && targetWord && targetWord !== '직접입력대기') {
-        const cleanGuess = text.replace(/\s+/g, '');
-        const cleanTarget = targetWord.replace(/\s+/g, '');
-
-        if (cleanGuess === cleanTarget) {
-          await handleCorrectAnswer(window.state.uid, window.state.playerName);
+      if (!isDrawer && g.status === 'playing' && g.currentWord) {
+        if (text.replace(/\s+/g, '') === g.currentWord.replace(/\s+/g, '')) {
+          const guesser = state.mode === 'local'
+            ? (g.players[(g.drawerIndex + 1) % g.players.length] || g.players[0])
+            : (g.players.find(p => p.id === playerId) || { id: playerId, name: playerName });
+          handleCorrectAnswerOnHost(guesser.id, guesser.name);
           return;
         }
       }
 
-      // 일반 채팅으로 전송
       playSound('click');
-      if (isOfflineDemoMode) {
-        appendLocalDemoChat(window.state.playerName, window.state.avatar, text);
-        return;
-      }
-
-      await addDoc(getChatsColRef(data.roomCode), {
-        uid: window.state.uid,
-        name: window.state.playerName,
-        avatar: window.state.avatar,
-        text,
-        isSystem: false,
-        createdAt: Date.now()
-      });
+      broadcastChat({ isSystem: false, name: playerName, avatar, text });
     }
 
-    // 출제자가 아이의 구두 정답을 인정해 줄 때
-    window.drawerApproveCorrect = async () => {
-      const data = window.state.roomData;
-      if (!data || data.status !== 'playing') return;
-      const players = Object.values(data.players || {});
-      const guesser = players.find(p => p.uid !== data.drawerId) || players[0];
-      await handleCorrectAnswer(guesser.uid, guesser.name);
-    };
+    function approveVerbalCorrect() {
+      const g = state.game;
+      if (g.status !== 'playing') return;
+      const guesserIdx = (g.drawerIndex + 1) % g.players.length;
+      const guesser = g.players[guesserIdx] || g.players[0];
 
-    async function handleCorrectAnswer(winnerUid, winnerName) {
-      const data = window.state.roomData;
-      if (!data || data.status !== 'playing') return;
+      if (state.role === 'host') {
+        handleCorrectAnswerOnHost(guesser.id, guesser.name);
+      } else {
+        broadcastEvent({
+          type: 'VERBAL_APPROVE',
+          guesserId: guesser.id,
+          guesserName: guesser.name
+        });
+      }
+    }
 
-      const strokesUsed = data.strokeCount || window.state.localStrokes.length || 1;
-      // 캐치스케치 보너스 계산 (5획 이하로 그렸을 때 보너스 별점)
-      let bonusStars = 2;
+    function handleCorrectAnswerOnHost(winnerId, winnerName) {
+      const g = state.game;
+      if (g.status !== 'playing') return;
+
+      const strokesUsed = state.strokes.length || 1;
+      let bonus = 2;
       let bonusText = '⭐ 맞힌 사람과 화가 모두 별점 +2개 획득!';
-      if (data.settings.gameMode === 'catch' && strokesUsed <= 5) {
-        bonusStars = 3;
+      if (g.settings.gameMode === 'catch' && strokesUsed <= 5) {
+        bonus = 3;
         bonusText = `🌟 단 ${strokesUsed}획 만에 성공! 천재 보너스 별점 +3개 획득!`;
       }
 
-      const updatedPlayers = { ...(data.players || {}) };
-      if (updatedPlayers[winnerUid]) {
-        updatedPlayers[winnerUid].score = (updatedPlayers[winnerUid].score || 0) + bonusStars;
-      }
-      if (updatedPlayers[data.drawerId] && data.drawerId !== winnerUid) {
-        updatedPlayers[data.drawerId].score = (updatedPlayers[data.drawerId].score || 0) + bonusStars;
-      }
+      const drawer = g.players[g.drawerIndex];
+      g.players.forEach(p => {
+        if (p.id === winnerId || (drawer && p.id === drawer.id)) {
+          p.score += bonus;
+        }
+      });
 
-      const praise = PRAISE_MESSAGES[Math.floor(Math.random() * PRAISE_MESSAGES.length)];
-      const winnerInfo = {
+      g.status = 'round_end';
+      g.revealed = true;
+      g.winnerInfo = {
         winnerName,
-        word: data.currentWord,
-        emoji: data.currentEmoji || '🎨',
-        praise,
+        word: g.currentWord,
+        emoji: g.currentEmoji,
+        praise: PRAISES[Math.floor(Math.random() * PRAISES.length)],
         bonusText
       };
 
-      if (isOfflineDemoMode) {
-        Object.assign(window.state.roomData, {
-          status: 'round_end',
-          revealed: true,
-          players: updatedPlayers,
-          winnerInfo
-        });
-        renderGameScreen();
-        showCelebrationModal(window.state.roomData);
-        return;
-      }
-
-      await updateDoc(getRoomDocRef(data.roomCode), {
-        status: 'round_end',
-        revealed: true,
-        players: updatedPlayers,
-        winnerInfo
-      });
-      await addSystemChat(`🎉 ${winnerName}님이 정답 [${data.currentWord}]을(를) 맞혔어요!`);
+      broadcastState();
+      renderGameView();
+      openCelebrationModal();
+      broadcastChat({ isSystem: true, text: `🎉 ${winnerName}님이 정답 [${g.currentWord}]을(를) 맞혔어요!` });
     }
 
-    function showCelebrationModal(data) {
+    function openCelebrationModal() {
       const modal = document.getElementById('celebration-modal');
       if (!modal.classList.contains('hidden')) return;
 
-      const info = data.winnerInfo || {
+      const info = state.game.winnerInfo || {
         winnerName: '우리 가족',
-        word: data.currentWord,
-        emoji: data.currentEmoji || '🎨',
-        praise: PRAISE_MESSAGES[0],
+        word: state.game.currentWord,
+        emoji: state.game.currentEmoji,
+        praise: PRAISES[0],
         bonusText: '⭐ 별점 +2개 획득!'
       };
 
-      document.getElementById('celebration-praise').textContent = info.praise;
-      document.getElementById('celebration-title').textContent = `${info.winnerName}님 정답!`;
-      document.getElementById('celebration-desc').innerHTML = `정답은 <strong class="text-2xl text-amber-950">${info.emoji} ${escapeHtml(info.word)}</strong> 였어요!`;
-      document.getElementById('celebration-bonus').textContent = info.bonusText;
+      document.getElementById('cel-praise').textContent = info.praise;
+      document.getElementById('cel-title').textContent = `${info.winnerName}님 정답!`;
+      document.getElementById('cel-desc').innerHTML = `정답은 <strong class="text-2xl text-amber-950">${info.emoji} ${escapeHtml(info.word)}</strong> 였어요!`;
+      document.getElementById('cel-bonus').textContent = info.bonusText;
 
       modal.classList.remove('hidden');
       playSound('success');
 
       if (typeof confetti === 'function') {
-        confetti({
-          particleCount: 90,
-          spread: 75,
-          origin: { y: 0.6 }
-        });
+        confetti({ particleCount: 95, spread: 75, origin: { y: 0.6 } });
       }
     }
 
-    window.skipTurn = async () => {
-      const data = window.state.roomData;
-      if (!data) return;
-      await addSystemChat(`⏭️ 이번 문제는 패스했어요! 정답은 [${data.currentWord}] 였습니다.`);
-      await nextRound();
-    };
+    function skipCurrentWord() {
+      if (state.role === 'host') {
+        broadcastChat({ isSystem: true, text: `⏭️ 이번 문제는 패스! 정답은 [${state.game.currentWord}] 였습니다.` });
+        advanceTurnOnHost();
+      } else {
+        broadcastEvent({ type: 'SKIP_TURN' });
+      }
+    }
 
-    window.nextRound = async () => {
-      const data = window.state.roomData;
-      if (!data) return;
+    function proceedNextTurn() {
       playSound('pop');
+      document.getElementById('celebration-modal').classList.add('hidden');
+      if (state.role === 'host') {
+        advanceTurnOnHost();
+      } else {
+        broadcastEvent({ type: 'NEXT_TURN' });
+      }
+    }
 
-      const players = Object.values(data.players || {}).sort((a, b) => a.joinedAt - b.joinedAt);
-      const currentIdx = players.findIndex(p => p.uid === data.drawerId);
-      const nextIdx = (currentIdx + 1) % players.length;
-      const nextDrawer = players[nextIdx]?.uid || window.state.uid;
-
-      const { word, emoji, choices } = pickWordAndChoices(data.settings.difficulty);
-      const nextRoundNum = (data.round || 1) + 1;
-
-      const updates = {
-        status: 'playing',
-        round: nextRoundNum,
-        drawerId: nextDrawer,
-        currentWord: word,
-        currentEmoji: emoji,
-        choices,
-        revealed: data.settings.gameMode === 'relaxed',
-        strokeCount: 0,
-        roundStartedAt: Date.now(),
-        winnerInfo: null,
-        clearSignal: Date.now()
-      };
+    function advanceTurnOnHost() {
+      const g = state.game;
+      g.round += 1;
+      g.drawerIndex = (g.drawerIndex + 1) % g.players.length;
+      g.status = 'playing';
+      g.revealed = g.settings.gameMode === 'relaxed';
+      g.strokeCount = 0;
+      g.winnerInfo = null;
+      state.strokes = [];
+      assignNewWordOnHost();
 
       document.getElementById('celebration-modal').classList.add('hidden');
-      window.state.localStrokes = [];
-      window.state.remoteStrokes = [];
+      broadcastState();
+      renderGameView();
       redrawCanvas();
 
-      if (isOfflineDemoMode) {
-        Object.assign(window.state.roomData, updates);
-        renderGameScreen();
-        return;
-      }
-
-      await updateDoc(getRoomDocRef(data.roomCode), updates);
-      await addSystemChat(`🎨 ${nextRoundNum}라운드 시작! 다음 화가는 [${data.players[nextDrawer]?.name}]님입니다!`);
-    };
-
-    async function addSystemChat(text) {
-      if (isOfflineDemoMode || !window.state.roomCode) return;
-      await addDoc(getChatsColRef(window.state.roomCode), {
-        uid: 'system',
-        name: '안내',
-        avatar: '📢',
-        text,
-        isSystem: true,
-        createdAt: Date.now()
-      });
+      const nextDrawer = g.players[g.drawerIndex];
+      broadcastChat({ isSystem: true, text: `🎨 ${g.round}라운드! 다음 화가는 [${nextDrawer.name}]님이에요!` });
     }
 
-    function appendLocalDemoChat(name, avatar, text) {
-      const box = document.getElementById('chat-messages');
+    function appendChatBubble(chat) {
+      const log = document.getElementById('chat-log');
       const div = document.createElement('div');
-      div.className = 'text-sm bg-white p-2 rounded-xl border border-amber-100';
-      div.innerHTML = `<span class="font-bold text-amber-900">${avatar} ${escapeHtml(name)}:</span> <span>${escapeHtml(text)}</span>`;
-      box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
-    }
-
-    function renderChatMessages(messages) {
-      const box = document.getElementById('chat-messages');
-      box.innerHTML = messages.map(m => {
-        if (m.isSystem) {
-          return `<div class="text-xs font-bold text-center text-amber-800 bg-amber-100/80 py-1.5 px-2.5 rounded-xl">${escapeHtml(m.text)}</div>`;
-        }
-        return `
-          <div class="text-sm bg-white p-2 rounded-xl border border-amber-100 shadow-2xs">
-            <span class="font-bold text-amber-900">${m.avatar || '🙂'} ${escapeHtml(m.name)}:</span>
-            <span class="text-stone-700">${escapeHtml(m.text)}</span>
-          </div>
-        `;
-      }).join('');
-      box.scrollTop = box.scrollHeight;
+      if (chat.isSystem) {
+        div.className = 'text-xs font-bold text-center text-amber-900 bg-amber-100/90 py-1.5 px-2.5 rounded-xl';
+        div.textContent = chat.text;
+      } else {
+        div.className = 'text-sm bg-white p-2 rounded-xl border border-amber-100 shadow-2xs';
+        div.innerHTML = `<span class="font-bold text-amber-950">${chat.avatar || '🙂'} ${escapeHtml(chat.name)}:</span> <span class="text-stone-700">${escapeHtml(chat.text)}</span>`;
+      }
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
     }
 
     function escapeHtml(str) {
@@ -2000,8 +1849,12 @@
         .replace(/'/g, '&#039;');
     }
 
-    // 앱 시작
-    window.addEventListener('DOMContentLoaded', initApp);
+    // 앱 초기 구동
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAvatars();
+      renderPalette();
+      initCanvasListeners();
+    });
   </script>
 </body>
 </html>
